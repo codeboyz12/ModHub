@@ -1,0 +1,91 @@
+# SCRUM-21 [S1] ค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา
+Source: Jira SCRUM-21, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
+Parent epic: SCRUM-7 Search / Filter
+
+## Acceptance criteria (as written)
+- AC1: มีช่องค้นหาและ dropdown กรอง department / day / time
+- AC2: แสดงผลเป็นการ์ดวิชา มี empty/loading state
+- AC3: Validate query params ได้
+- AC4: Spike: เลือก embedding model ภาษาไทยเสร็จ
+
+## Subtasks (as written)
+- SRCH-01 (SCRUM-62) · Search bar (keyword / instructor name / natural-language query) — UI
+- SRCH-02 (SCRUM-63) · Filter dropdowns (department, day of week, time) — UI
+- SRCH-03 (SCRUM-64) · Course result list using course card + empty / loading states — UI
+- SRCH-04 (SCRUM-65) · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic) — API
+- SRCH-05 (SCRUM-66) · Validate query params (string / date / time types) — Backend
+- SRCH-06 (SCRUM-67) · Keyword + instructor-name search and filter query — Backend
+- SRCH-09 (SCRUM-70) · Select course / section by filter (department, day, time, instructor) — Database
+- SRCH-11 (SCRUM-72) · Indexes on department / day / time / instructor — Database
+- SRCH-13 (SCRUM-74) · SPIKE: pick Thai-capable embedding model + test on sample GenEd courses (1-2 days) — Backend
+
+## Requirements
+| ID | Requirement (EARS) | From |
+|---|---|---|
+| R1 | THE SYSTEM SHALL expose a course-search endpoint accepting parameters `q`, `dept`, `day`, `time`, and `mode` (`keyword` by default). | AC1, SRCH-04 |
+| R2 | WHEN a student submits a keyword search, THE SYSTEM SHALL return courses whose code, name, or instructor name matches the query, case-insensitive and Thai-aware. | AC1, SRCH-01, SRCH-06 |
+| R3 | WHEN a student applies one or more filter values (`dept`, `day`, `time`), THE SYSTEM SHALL return only courses whose sections satisfy every selected filter. | AC1, SRCH-02, SRCH-09 |
+| R4 | WHEN a keyword and one or more filters are combined, THE SYSTEM SHALL return courses that satisfy both the keyword match and the filter set. | AC1, SRCH-06 |
+| R5 | THE SYSTEM SHALL return results as a list of course-card payloads containing code, name, instructor, day/time, and a rating slot. | AC2, SRCH-03 |
+| R6 | WHEN a search returns zero matches, THE SYSTEM SHALL render an empty state on the result list. | AC2, SRCH-03 |
+| R7 | WHILE a search request is in flight, THE SYSTEM SHALL render a loading state on the result list. | AC2, SRCH-03 |
+| R8 | IF `q` is longer than [pending Q3] characters, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `q` as the invalid parameter. | AC3, SRCH-05 |
+| R9 | IF `day` is not one of the allowed day values, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `day` as the invalid parameter. | AC3, SRCH-05 |
+| R10 | IF `time` is not parseable per the agreed time format, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `time` as the invalid parameter. | AC3, SRCH-05 |
+| R11 | IF `mode` is not one of `keyword` or `semantic`, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `mode` as the invalid parameter. | AC3, SRCH-05 |
+| R12 | WHILE `mode` equals `semantic` but the semantic backend is not yet ready in S1, THE SYSTEM SHALL respond `501 Not Implemented` with a stable error code. | SRCH-04, AC4 |
+| R13 | THE SYSTEM SHALL maintain database indexes on the columns used by the filters (department, day_of_week, start_time, instructor) so the course-search endpoint responds within [pending Q6] ms on the seeded dataset. | SRCH-11 |
+
+## Open questions
+### Q1 Query param names and shapes
+Gap: SRCH-04 names `q, dept, day, time, mode` but not their exact format.
+Options: (a) `dept` as the department code (string), `day` as ISO day number 1–7, `time` as a window `HH:MM-HH:MM`; (b) `dept` as a UUID, `day` as a Thai abbreviation, `time` as a single start time; (c) one composite `filters` object as JSON.
+Suggested default: (a), matches R2–R4 and is URL-friendly.
+Blocks: R1, R3, R9, R10.
+
+### Q2 Match scope for keyword search
+Gap: SRCH-06 says "keyword + instructor-name". The story summary adds "คำค้นหรือชื่ออาจารย์" but leaves `description/detail` undefined.
+Options: (a) match against code, name (TH + EN), and instructor name; (b) also match against the course description; (c) match the course description only via semantic search later.
+Suggested default: (a), avoids noisy results and defers description text to semantic search (SCRUM-23).
+Blocks: R2, R4.
+
+### Q3 Max length of `q`
+Gap: SRCH-05 requires validation but no cap is given.
+Options: (a) 100 chars; (b) 200 chars; (c) no cap (DB-side truncation only).
+Suggested default: (a), plenty for a title or instructor name.
+Blocks: R8.
+
+### Q4 Pagination
+Gap: SRCH-04 does not fix page shape.
+Options: (a) offset + limit with limit default 20; (b) cursor-based; (c) no pagination for S1 (seed size is small).
+Suggested default: (a), cheapest and enough for the seeded dataset; swap to cursor later if needed.
+Blocks: R1, R5.
+
+### Q5 Multi-select filters
+Gap: Can the UI select more than one department or day?
+Options: (a) single-select dropdowns in S1; (b) multi-select with OR semantics; (c) multi-select with AND semantics.
+Suggested default: (a), matches "dropdown" wording in AC1.
+Blocks: R3.
+
+### Q6 Response-time SLO for the seed dataset
+Gap: SRCH-11 adds indexes but with no target.
+Options: (a) 300 ms p95 on 30 courses × 2 sections; (b) 800 ms p95; (c) no number for S1.
+Suggested default: (a), easy to hit and makes the indexes meaningful at UAT.
+Blocks: R13.
+
+### Q7 Default ranking in keyword mode
+Gap: SRCH-06 does not name a ranking.
+Options: (a) exact code match first, then name prefix, then name substring, then instructor-name substring; (b) Postgres `tsrank` / `pg_trgm` similarity; (c) alphabetical by code.
+Suggested default: (a), transparent and easy to explain at UAT; (b) can come once the dataset grows.
+Blocks: R2.
+
+## Dependencies
+- SCRUM-14: OpenAPI contract (FND-02), shared validation and error format (FND-05), app shell (FND-04), migrations (FND-03).
+- SCRUM-19: course + section schema and seed data; the course-card component from CRS-06.
+- SCRUM-74 (SPIKE): decides the embedding model that SCRUM-22 (S2) will index and SCRUM-23 (S3) will serve. R12 keeps the `semantic` branch wired but inert.
+
+## Out of scope
+- Semantic search path (SCRUM-23, S3) and the embedding index (SCRUM-22, S2) — only the mode parameter + `501` shim ships in S1.
+- Hybrid keyword + semantic ranking (SCRUM-24, Backlog).
+- The embedding spike SRCH-13 is a decision, not a requirement; its output is an ADR in `docs/adr/`.
+- Autocomplete, recent-search list, saved filters.

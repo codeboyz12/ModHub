@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spec design"
+policy:
+  allow_implicit_invocation: false
