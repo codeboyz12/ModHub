@@ -1,0 +1,80 @@
+# AGENTS.md
+
+Rules for every coding agent in this repository (Claude Code, Codex, Antigravity and others).
+The agent drafts. A person owns every change: if the author cannot explain a line, it does not merge.
+
+Project: course search for General Education and Language courses. Jira project `SCRUM`.
+
+## Commands
+- Backend, from `backend/`, uv only: `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
+- Frontend, from `frontend/`, npm only: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`
+- Acceptance tests, from `backend/`: `uv run pytest ../tests/acceptance`
+- Local stack: `docker compose up -d`
+- Run every check for the area you changed before saying a task is done.
+
+## System
+- Browser → proxy on port 443 (Caddy or Nginx, see `docs/adr/`) → serves the React build and forwards `/api/*` to FastAPI.
+- FastAPI → PostgreSQL with pgvector and pg_trgm. Promo images live in a Docker volume.
+- External: KMUTT SSO for login (protocol not decided), Registrar API or CSV export synced daily.
+- Deployment: one VM, Docker Compose with three containers (proxy, api, db). GitHub Actions deploys over SSH.
+
+## Repository map
+- `specs/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story
+- `docs/api/openapi.yaml`: the API contract shared by backend and frontend
+- `docs/adr/`: Architecture Decision Records
+- `backend/app/<feature>/`: courses, search, wishlist, plans, reviews, instructor, auth, sync, admin
+- `backend/app/shared/`: config, db, errors, embedding, thai_text, review_guard, scheduler
+- `frontend/src/features/<feature>/`: search, course_detail, wishlist, timetable, instructor_studio
+- `tests/acceptance/<KEY>/`: acceptance tests owned by the tester
+- Nested `AGENTS.md` in `backend/`, `frontend/` and `tests/` add rules for that area
+
+## Architecture (never break)
+- Inside a backend feature the flow is `api.py` → `service.py` → `repository.py`. Never skip a layer.
+- Business logic lives only in `service.py`. SQL and database access live only in `repository.py`.
+- Features import each other only through their `__init__.py` (backend) or `index.ts` (frontend).
+- `backend/app/shared/` imports no feature.
+- The frontend talks to the backend only through endpoints in `docs/api/openapi.yaml`.
+- Endpoints under `/instructor`, `/promo`, `/feedback` and `/admin` check the role before anything else.
+- `/feedback/*` returns aggregates or anonymous text only. No response ever contains `student_id`.
+- No new abstraction (base class, factory, interface) until there is a second real use.
+
+## Workflow (Spec Driven Development)
+1. `spec-requirements <KEY>`: draft `specs/<KEY>/requirements.md` in EARS with open questions. Gate 1: Product Owner, developer and tester approve.
+2. `spec-design <KEY>`: draft `design.md` and `tasks.md`. Gate 2: backend owner, frontend owner and tester approve the specification pull request.
+3. Implement one task from `tasks.md`: propose a plan and wait for approval before editing. Gate 3: the pull request is approved.
+- Do not start design while a blocking open question has no answer. Do not start code before Gate 2.
+- If behaviour changes during implementation, update the specification in the same pull request.
+
+## Jira
+- Site `chanutsunatho.atlassian.net`, project `SCRUM`.
+- Read stories with the full description: acceptance criteria sit in the description.
+- Never edit a story, its acceptance criteria or its status. Comment only when a person asks, after they approve the text.
+
+## Git and pull requests
+- Branch from fresh `main`: `feat/<KEY>/<task>`, for example `feat/SCRUM-21/T3`.
+- Commit messages: `type(scope): summary (KEY)`, for example `feat(search): validate query params (SCRUM-21)`.
+- One task per pull request. Above about 300 changed lines (excluding tests, lockfiles and generated files), stop and propose a split.
+- Open pull requests as drafts and fill every section of `.github/pull_request_template.md`.
+- Mark ready only when CI passes. Answer review comments with new commits; never force push after review starts.
+- One package manager per side (uv, npm). Always commit `uv.lock` and `package-lock.json`.
+
+## Tests
+- Every behaviour change comes with a test that fails without the change.
+- Every requirement ID in the specification has at least one test.
+- Never delete, skip or loosen a test to make CI pass. Ask instead.
+
+## Skills
+- Skills live in two identical copies: `.agents/skills/` and `.claude/skills/`. Change both in the same pull request, using `setup_spec_skills.sh`.
+
+## Ask first
+- Adding or upgrading a dependency
+- Alembic migrations or any schema change
+- Any change to `docs/api/openapi.yaml` outside a contract task
+- Anything in `.github/`, `docker-compose.yml` or proxy configuration
+- Work outside the current task: open a Jira comment or a new issue instead
+
+## Never
+- Edit files in `tests/acceptance/`
+- Return or log `student_id` or any student identity
+- Commit secrets, `.env` files or real student data
+- Push to `main`, merge a pull request or approve one
