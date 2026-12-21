@@ -109,6 +109,8 @@ Project: course search for General Education and Language courses. Jira project 
 - Never edit a story, its acceptance criteria or its status. Comment only when a person asks, after they approve the text.
 
 ## Git and pull requests
+- Every change reaches `main` through a pull request, including docs, specs, config and one-line fixes. No exceptions, admins included.
+- Work without a Jira task uses `<type>/<short-name>`, for example `docs/pr-rules` or `chore/gitignore`.
 - Branch from fresh `main`: `feat/<KEY>/<task>`, for example `feat/SCRUM-21/T3`.
 - Commit messages: `type(scope): summary (KEY)`, for example `feat(search): validate query params (SCRUM-21)`.
 - One task per pull request. Above about 300 changed lines (excluding tests, lockfiles and generated files), stop and propose a split.
