@@ -1,0 +1,435 @@
+openapi: 3.1.0
+info:
+  title: ModHub API
+  version: 0.1.0
+  description: |
+    The contract between the ModHub frontend and backend. It is written before
+    the code (design-first): the frontend builds against it with mocks, and a
+    contract test checks that the FastAPI routes match it.
+    How to read and review this file: docs/api/README.md.
+
+    Conventions
+    - Every path is relative to /api (see `servers`).
+    - JSON field names are snake_case.
+    - Every error is an RFC 9457 problem document (application/problem+json),
+      see `components.schemas.Problem` and docs/adr/0002-error-format.md.
+    - `x-roles` on each operation lists who may call it: public, student,
+      instructor, admin. The backend role guard (SCRUM-16) enforces it.
+    - `x-provider: mock` marks endpoints that exist only while the login
+      provider is the mock one. With real SSO they answer 404.
+    - Whoever changes this file runs `npm run gen:api` in frontend/ in the
+      same pull request.
+
+    Error codes (the `code` field of a problem). A published code never
+    changes meaning; new codes are added only in contract tasks.
+
+    | code                | status | when                                        |
+    |---------------------|--------|---------------------------------------------|
+    | validation_error    | 400    | a parameter or body field is invalid        |
+    | not_authenticated   | 401    | no valid session                            |
+    | unknown_account     | 401    | mock login with an unknown test account     |
+    | forbidden           | 403    | signed in, but the role may not do this     |
+    | not_found           | 404    | no such route, or a mock endpoint under SSO |
+    | method_not_allowed  | 405    | the path exists, the HTTP method does not   |
+    | internal_error      | 500    | unexpected server error                     |
+    | service_unavailable | 503    | a dependency (the database) is down         |
+servers:
+  - url: /api
+    description: Same origin as the web app. The proxy forwards /api/* to FastAPI.
+tags:
+  - name: platform
+    description: Health of the running service.
+  - name: auth
+    description: Sign in, sign out and the current user. One contract for mock login and KMUTT SSO.
+  - name: instructor
+    description: Endpoints only instructors may call.
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [platform]
+      summary: Check that the API and its database are up
+      description: |
+        Docker Compose, the CI stack-smoke job and the staging deploy call this
+        to know the service is ready. It needs no login and returns no user data.
+        `version` lets the deploy check that the new image is the one answering.
+      x-roles: [public]
+      responses:
+        '200':
+          description: The API runs and the database answers.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Health'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+
+  /auth/login:
+    get:
+      operationId: startLogin
+      tags: [auth]
+      summary: Start sign-in by redirecting to the login provider
+      description: |
+        The UI's sign-in link points here, and only here. The backend decides
+        where the browser goes: the mock account picker today, the KMUTT SSO
+        page later. Switching provider is then a backend setting, with no UI
+        change (SCRUM-16 R9, R13).
+      x-roles: [public]
+      parameters:
+        - name: redirect_to
+          in: query
+          required: false
+          description: |
+            Page to come back to after sign-in. It must be a path on this site:
+            one "/" first, not "//" or "/\". A full URL is rejected, so nobody can
+            craft a sign-in link that ends on another site (open redirect).
+          schema:
+            type: string
+            default: /
+            maxLength: 2048
+            pattern: '^/(?![/\\])'
+      responses:
+        '302':
+          description: Redirect to the provider's login page.
+          headers:
+            Location:
+              description: |
+                Mock provider: /login/mock?redirect_to=<redirect_to>.
+                KMUTT SSO (SCRUM-18): the identity provider's login URL.
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /auth/mock/accounts:
+    get:
+      operationId: listMockAccounts
+      tags: [auth]
+      summary: List the test accounts for the mock login page
+      description: |
+        Feeds the account picker on /login/mock. Test accounts only (seeded by
+        SCRUM-16), never real students.
+      x-roles: [public]
+      x-provider: mock
+      responses:
+        '200':
+          description: The test accounts, at least one per role.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/MockAccount'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /auth/mock/login:
+    post:
+      operationId: mockLogin
+      tags: [auth]
+      summary: Sign in as a test account
+      description: |
+        Called by the mock account picker. On success the response sets the
+        session cookie, so the browser is signed in for the next requests.
+        With real SSO this endpoint answers 404 and the SSO callback sets the
+        same cookie, so everything after sign-in stays the same.
+      x-roles: [public]
+      x-provider: mock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MockLoginRequest'}
+      responses:
+        '200':
+          description: Signed in. The body is the same user that GET /auth/me returns.
+          headers:
+            Set-Cookie:
+              description: modhub_session=<opaque id>; HttpOnly; Secure; SameSite=Lax; Path=/
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CurrentUser'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '401': {$ref: '#/components/responses/UnknownAccount'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Sign out
+      description: |
+        Ends the session and clears the cookie. Without a session it also
+        returns 204, so a double click or an expired session never shows an
+        error. It is POST, not GET, so a link or an image on another site
+        cannot sign the user out.
+      x-roles: [public]
+      responses:
+        '204':
+          description: Signed out, or was not signed in.
+          headers:
+            Set-Cookie:
+              description: Clears modhub_session (Max-Age=0).
+              schema: {type: string}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Return the signed-in user
+      description: |
+        The app shell calls this on load to pick the menu. 401 only means
+        "nobody is signed in"; the UI then shows the public menu. It returns
+        the caller's own data and nobody else's.
+      x-roles: [student, instructor, admin]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CurrentUser'}
+        '401': {$ref: '#/components/responses/NotAuthenticated'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /instructor/ping:
+    get:
+      operationId: instructorPing
+      tags: [instructor]
+      summary: Prove that the instructor role guard works
+      description: |
+        Does nothing but answer. SCRUM-16 uses it to test the role guard end to
+        end before real instructor endpoints exist (SCRUM-33, Sprint 3). It sits
+        under /instructor because every endpoint there checks the role before
+        anything else (AGENTS.md). An admin gets 403: Sprint 1 has no super-user.
+      x-roles: [instructor]
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The caller is an instructor.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ping'}
+        '401': {$ref: '#/components/responses/NotAuthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: modhub_session
+      description: |
+        Opaque session id set at sign-in. HttpOnly, so page scripts cannot read
+        it, and the browser sends it by itself on same-site requests.
+
+  schemas:
+    Problem:
+      type: object
+      description: |
+        The body of every 4xx and 5xx response (RFC 9457). Clients branch on
+        `code`; `title` and `detail` are for people and may change wording.
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+          description: Always "about:blank" for now. `code` identifies the problem instead.
+        title:
+          type: string
+          description: The HTTP status name.
+          examples: [Bad Request]
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: The same number as the HTTP status of the response.
+        detail:
+          type: string
+          description: One sentence for people. Never repeats the value the user sent, never holds a stack trace.
+        instance:
+          type: string
+          format: uri-reference
+          description: The path of the request that failed.
+          examples: [/api/auth/me]
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+          description: Stable machine-readable error code, listed in the table in `info.description`.
+        invalid_params:
+          type: array
+          description: Only with code validation_error. One entry per invalid field.
+          items: {$ref: '#/components/schemas/InvalidParam'}
+
+    InvalidParam:
+      type: object
+      required: [name, in, reason]
+      properties:
+        name:
+          type: string
+          description: Name of the parameter or body field.
+          examples: [redirect_to]
+        in:
+          type: string
+          enum: [query, path, body]
+          description: Where the field was sent.
+        reason:
+          type: string
+          description: What is wrong with it. Never repeats the value sent.
+          examples: [must be a path on this site]
+
+    Health:
+      type: object
+      required: [status, db, version]
+      properties:
+        status:
+          const: ok
+          description: The API process runs.
+        db:
+          const: ok
+          description: The database answered a test query.
+        version:
+          type: string
+          description: Git commit SHA the image was built from, or "dev" for a local build.
+          examples: [aaf3d8f]
+
+    Role:
+      type: string
+      enum: [student, instructor, admin]
+      description: |
+        What the user may do. Decides the menu in the UI and the role checks
+        in the backend. Sprint 1 has no admin screen.
+
+    CurrentUser:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: string
+          description: Opaque user id. It is not the KMUTT student or staff number; do not parse it or show it.
+        name:
+          type: string
+          description: Display name.
+        role: {$ref: '#/components/schemas/Role'}
+
+    MockAccount:
+      type: object
+      required: [account_id, name, role]
+      properties:
+        account_id:
+          type: string
+          description: The value to send to POST /auth/mock/login.
+          examples: [student1]
+        name:
+          type: string
+          description: Display name of the test account.
+        role: {$ref: '#/components/schemas/Role'}
+
+    MockLoginRequest:
+      type: object
+      required: [account_id]
+      additionalProperties: false
+      properties:
+        account_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: One of the account_id values from GET /auth/mock/accounts.
+
+    Ping:
+      type: object
+      required: [status]
+      properties:
+        status:
+          const: ok
+
+  responses:
+    ValidationError:
+      description: A parameter or body field is invalid. `invalid_params` names each one.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - required: [invalid_params]
+                properties:
+                  status: {const: 400}
+                  code: {const: validation_error}
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: One or more parameters are invalid.
+            instance: /api/auth/login
+            code: validation_error
+            invalid_params:
+              - {name: redirect_to, in: query, reason: must be a path on this site}
+    NotAuthenticated:
+      description: No valid session. Sign in first.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 401}
+                  code: {const: not_authenticated}
+    UnknownAccount:
+      description: The account_id is not a test account. The response holds no user data.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 401}
+                  code: {const: unknown_account}
+    Forbidden:
+      description: Signed in, but this role may not call the endpoint.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 403}
+                  code: {const: forbidden}
+    NotFound:
+      description: Nothing here. Mock endpoints also answer this when the provider is not mock.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 404}
+                  code: {const: not_found}
+    InternalError:
+      description: Unexpected server error. Details go to the server log only.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 500}
+                  code: {const: internal_error}
+    ServiceUnavailable:
+      description: The database does not answer. Try again later.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 503}
+                  code: {const: service_unavailable}
