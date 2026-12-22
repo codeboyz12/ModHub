@@ -45,7 +45,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 | Search and filter | `search` | Search bar, dropdown filters (department, day, time), result list of course cards |
 | Course detail | `course_detail` | Course information, promotion posts, reviews and average rating |
 | Wishlist | `wishlist` | Saved courses and basic stats |
-| Timetable simulator | `timetable` | Weekly grid, time conflicts, Plan A and Plan B |
+| Timetable simulator | `timetable` | Weekly grid, time conflicts, Plan A and Plan B. Drawn in the browser only: nothing is saved |
 | Instructor studio | `instructor_studio` | Add and edit courses, post promotions, view feedback |
 
 ### 3.3 Backend API
@@ -57,7 +57,6 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 |---|---|---|---|
 | Student | `/courses/search` | Hybrid search: keyword plus semantic | `search` |
 | Student | `/wishlist` | Save and remove courses | `wishlist` |
-| Student | `/plans` | Save and load timetable plans | `plans` |
 | Student | `/courses/{id}/reviews` | Read and write reviews | `reviews` |
 | Instructor | `/instructor/courses` | Courses the instructor manages | `instructor` |
 | Instructor | `/promo` | Promotion posts with images | `instructor` |
@@ -80,12 +79,13 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 Plus `config.py` (settings from environment variables), `db.py` (database session) and `errors.py` (domain errors).
 
 ### 3.5 Data layer
-- One PostgreSQL database with the pgvector extension, one volume.
-- Main tables: users, courses, sections, wishlist, plans, reviews, promo.
-- Courses carry a `text_embedding` vector column with an HNSW index for semantic search.
+- One PostgreSQL database with the pgvector and pg_trgm extensions, one volume.
+- Main tables: users, courses, sections, wishlists, reviews, promos, course_embeddings. Columns, keys and owning stories: `docs/erd.md`.
+- No table stores timetable plans: the timetable simulator draws them in the browser and saves nothing.
+- Embeddings live in `course_embeddings`, one row per course, with an HNSW index for semantic search. They are kept apart from `courses`, so the daily sync and the embedding job never write the same rows.
 - B-tree indexes for filters, trigram (pg_trgm) indexes for keyword search.
 - Reviews store `student_id` internally and never expose it.
-- Wishlist has a unique (student_id, course_id) pair.
+- Wishlists have a unique (student_id, course_id) pair.
 - Promo images: a Docker volume now, MinIO or S3 later.
 - Backup: nightly `pg_dump`, stored off the machine.
 
@@ -136,7 +136,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 | Course data | SCRUM-19 (course data and detail), SCRUM-20 (instructor link, passed courses) | 1, 3 |
 | Search and filter | SCRUM-21 (keyword search and filters), SCRUM-22 (embeddings), SCRUM-23 (semantic search) | 1, 2, 3 |
 | Wishlist | SCRUM-25 (table), SCRUM-26 (save and view) | 1, 2 |
-| Timetable simulator | SCRUM-27 (weekly grid, conflicts, plans), SCRUM-28 (auto fill required courses) | 3, 4 |
+| Timetable simulator | SCRUM-27 (weekly grid, conflicts, drawn in the browser), SCRUM-28 (auto fill required courses) | 3, 4 |
 | Review | SCRUM-30 (table), SCRUM-31 (write and read reviews), SCRUM-32 (passed course only) | 1, 2, 3 |
 | Instructor course upload | SCRUM-33 | 3 |
 | Promotion posts | SCRUM-34 | 4 |

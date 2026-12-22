@@ -125,10 +125,10 @@ Naming: plural table names (`user` is a reserved word in PostgreSQL). Primary ke
 | `sections` | `section_id` bigint identity, `course_id`, `section_no`, `instructor_id` null, `day_of_week` smallint 1–7, `start_time` time, `end_time` time > `start_time` | FK courses (cascade), FK users (set null), unique (`course_id`, `section_no`) | SCRUM-19 |
 | `wishlists` | `student_id`, `course_id`, `created_at` timestamptz | PK (`student_id`, `course_id`), FK users (cascade), FK courses (restrict), index `course_id` | SCRUM-25 |
 | `reviews` | `review_id` bigint identity, `course_id`, `student_id` null (server-internal), `rating` smallint 1–5, `review_text` varchar(2000), `created_at`, `updated_at` | FK courses (restrict), FK users (set null), unique (`student_id`, `course_id`) | SCRUM-30 |
-| `plans` | `plan_id` bigint identity, `student_id`, `label` (A, B), `created_at`, `updated_at` | FK users (cascade), unique (`student_id`, `label`) | SCRUM-27 (S3) |
-| `plan_sections` | `plan_id`, `section_id` | PK pair, FK plans (cascade), FK sections (cascade) | SCRUM-27 (S3) |
 | `promos` | `promo_id` bigint identity, `course_id`, `author_id` null, `title`, `body`, `image_path` null, `created_at`, `updated_at` | FK courses (cascade), FK users (set null) | SCRUM-34 (S4) |
 | `course_embeddings` | `course_id`, `model`, `source_hash`, `embedding` vector(N, from SCRUM-74), `updated_at` | PK and FK courses (cascade), HNSW index (cosine) | SCRUM-22 (S2) |
+
+No table stores timetable plans: the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing.
 
 Search indexes (SCRUM-21 SRCH-11): btree `courses.department`, `sections (day_of_week, start_time)`, `sections.instructor_id`; GIN trigram on `courses.code`, `name_th`, `name_en` and `users.name`.
 
@@ -210,4 +210,3 @@ Open items:
 - **10-second health bound** on a cold CI runner (first database start included): measure in T11. If it fails, take it back to the Product Owner. Do not loosen the test.
 - **Render free tier** (sleep after idle, free Postgres expiry, private network on the free plan) is not verified for December 2026. T12 checks it, picks the database host (Render Postgres or Neon) and records both in ADR 0004. `API_UPSTREAM` may need the api's public URL.
 - A person must create the Render services, the database and the GitHub `staging` environment secrets before T12 can merge. Branch protection on `main` that requires the CI checks is a repository setting for an admin.
-- **Docs not yet on `main`:** `docs/architecture.md` is untracked, and the uncommitted `AGENTS.md` change removes the "Architecture (never break)" section. This design follows the removed rules. Both files should reach `main` before or together with this specification.
