@@ -1,7 +1,7 @@
 # SCRUM-14 [S1] โครงสร้างระบบที่พร้อมใช้ (ERD, API contract, scaffold, CI)
 Source: Jira SCRUM-14, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-4 Foundation & QA
-Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 added). Needs Gate 1 re-approval.
+Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 added). R1 changed 2026-12-22: no plan entity. Needs Gate 1 re-approval.
 
 ## Acceptance criteria (as written)
 - AC1: ERD และ OpenAPI contract ครอบคลุมทุก endpoint
@@ -19,7 +19,7 @@ Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 ad
 ## Requirements
 | ID | Requirement (EARS) | From |
 |---|---|---|
-| R1 | THE SYSTEM SHALL publish an ERD at a committed path covering entities user, course, section, wishlist, plan, review, promo, and embedding, each with primary key, foreign keys, and column list. | AC1, FND-01 |
+| R1 | THE SYSTEM SHALL publish an ERD at a committed path covering entities user, course, section, wishlist, review, promo, and embedding, each with primary key, foreign keys, and column list. | AC1, FND-01 |
 | R2 | THE SYSTEM SHALL publish an OpenAPI 3.x document at `docs/api/openapi.yaml` describing every Sprint 1 endpoint (stories SCRUM-14, SCRUM-16, SCRUM-19, SCRUM-21) with its parameters or request body, success response, and error responses. Later sprints add their endpoints in their own contract tasks. | AC1, FND-02, Q7 |
 | R3 | THE SYSTEM SHALL provide a documented bootstrap sequence (install dependencies, apply migrations, start the app) that a developer can run from a clean clone. | FND-03 |
 | R4 | WHEN a developer runs the documented start command on a clean clone, THE SYSTEM SHALL respond to a health-check endpoint on the configured port within 10 seconds. | AC2, FND-03, Q6 |
@@ -34,6 +34,8 @@ Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 ad
 | R13 | WHEN CI passes on the default branch, THE SYSTEM SHALL deploy the built artefacts to the staging environment on Render and expose a reachable URL. | AC3, FND-06, Q3 |
 | R14 | IF any CI job fails, THEN THE SYSTEM SHALL block the deploy step and surface the failing job name in the pipeline report. | AC3, FND-06 |
 | R15 | WHILE a user is signed in with role `admin`, THE SYSTEM SHALL render the public links only, because Sprint 1 has no admin screens. | AC2, FND-04, Q4 |
+
+R1 leaves out `plan`, which FND-01 lists: the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing.
 
 ## Open questions
 ### Q1 Backend and frontend stack
