@@ -53,9 +53,15 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
   - to Done when every one of its tasks is merged.
 - Move the story to In Progress when its first task starts. Only a person moves a story to Done, after its acceptance tests pass.
 - Move only issues of the story you are working on. Ask before moving an issue back to an earlier status.
+- Each time work starts or a pull request is merged, update Jira as above, then regenerate the sprint status page (https://codeboyz12.github.io/ModHub/) so it shows the same statuses:
+  1. Read the sprint's stories (JQL `sprint = <id>`) and their subtasks (`parent in (<story keys>)`) through the Atlassian MCP.
+  2. Write them to a JSON file outside the repository, in the format given in `scripts/gen_sprint_status.py`.
+  3. Run `python3 scripts/gen_sprint_status.py <N> --from-json <file> --out <dir>`, where `<dir>` is a worktree of the `sprint-status` branch, then commit and push that branch.
+  Never edit the generated pages by hand.
 
 ## Git and pull requests
 - Every change reaches `main` through a pull request, including docs, specs, config and one-line fixes. No exceptions, admins included.
+- The `sprint-status` branch holds only the generated sprint pages that GitHub Pages serves. It is the one branch you push to without a pull request, and it never merges into `main`.
 - Work without a Jira task uses `<type>/<short-name>`, for example `docs/pr-rules` or `chore/gitignore`.
 - Branch from fresh `main`: `feat/<KEY>/<task>`, for example `feat/SCRUM-21/T3`.
 - Commit messages: `type(scope): summary (KEY)`, for example `feat(search): validate query params (SCRUM-21)`.

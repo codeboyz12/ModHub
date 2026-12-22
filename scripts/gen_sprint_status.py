@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
-"""Regenerate docs/sprint-status/s<N>.html from live Jira data.
+"""Regenerate the sprint status page s<N>.html from Jira data.
 
-Usage:
+The pages live on the `sprint-status` branch, which GitHub Pages serves.
+AGENTS.md says when and how to update them.
+
+Usage, from data an agent read through the Atlassian MCP (no token needed):
+  python3 scripts/gen_sprint_status.py 1 --from-json s1.json --out <folder>
+
+Usage, straight from the Jira API:
   export JIRA_EMAIL="you@kmutt.ac.th"
   export JIRA_API_TOKEN="<token from id.atlassian.com>"
-  python3 scripts/gen_sprint_status.py 1
+  python3 scripts/gen_sprint_status.py 1 --out <folder>
 
-Finds the sprint whose name starts with "S<N>" on the SCRUM board, pulls every
-story and subtask in it, parses each subtask's "Depends on: TAG-01, TAG-02"
-line, and writes docs/sprint-status/s<N>.html.
+The JSON file holds the sprint and every story and subtask in it. "depends"
+is the "Depends on:" line of the subtask description, or "" when it has none:
+  {"sprint": {"name": "S1 — ...", "startDate": "2026-12-21", "endDate": "2027-01-18"},
+   "issues": [
+     {"key": "SCRUM-14", "type": "Story", "summary": "...", "status": "In Progress"},
+     {"key": "SCRUM-38", "type": "Subtask", "parent": "SCRUM-14",
+      "summary": "FND-02 · ...", "status": "In Review", "depends": "FND-01"}]}
 
-Stdlib only — no pip install needed.
+The page parses each subtask's "Depends on: TAG-01, TAG-02" line to draw the
+dependency graph. Stdlib only — no pip install needed.
 """
 from __future__ import annotations
 
+import argparse
 import base64
 import datetime as _dt
 import html
@@ -28,8 +40,6 @@ import urllib.request
 
 SITE = "chanutsunatho.atlassian.net"
 PROJECT = "SCRUM"
-REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT_DIR = REPO_ROOT / "docs" / "sprint-status"
 
 STATUS_CLASS = {
     "To Do": "todo",
@@ -161,6 +171,26 @@ def _sprint_issues(sprint_id: int) -> list[dict]:
     return issues
 
 
+def _from_json(path: pathlib.Path) -> tuple[dict, list[dict]]:
+    """Read the sprint and its issues from the JSON format in the module docstring."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    issues = []
+    for item in data["issues"]:
+        fields = {
+            "summary": item["summary"],
+            "status": {"name": item["status"]},
+            "issuetype": {
+                "name": item["type"],
+                "subtask": item["type"].lower() in ("subtask", "sub-task"),
+            },
+            "description": f"Depends on: {item['depends']}" if item.get("depends") else "",
+        }
+        if item.get("parent"):
+            fields["parent"] = {"key": item["parent"]}
+        issues.append({"key": item["key"], "fields": fields})
+    return data["sprint"], issues
+
+
 def _mermaid_node_id(tag: str) -> str:
     return tag.replace("-", "")
 
@@ -275,6 +305,55 @@ def _render(sprint: dict, issues: list[dict]) -> str:
             f"</tr>"
         )
 
+    def chip(sub: dict) -> str:
+        summary = sub["fields"]["summary"]
+        short = summary if len(summary) <= 34 else summary[:33].rstrip() + "…"
+        return (
+            f'<a class="chip {_status_class(sub["_status"])}" href="https://{SITE}/browse/{sub["key"]}"'
+            f' title="{html.escape(summary)} · {html.escape(sub["_status"])}">'
+            f'<span class="dot"></span>{html.escape(short)}</a>'
+        )
+
+    wave_of: dict[str, int] = {}
+
+    def wave(tag: str, path: frozenset = frozenset()) -> int:
+        """1 for a task with no dependency in the sprint, else one more than its latest dependency."""
+        if tag not in wave_of:
+            deps = [d for d in tag_to_sub[tag]["_depends"] if d in tag_to_sub and d not in path]
+            wave_of[tag] = 1 + max((wave(d, path | {tag}) for d in deps), default=0)
+        return wave_of[tag]
+
+    waves: dict[int, list[dict]] = {}
+    for tag in sorted(tag_to_sub):
+        waves.setdefault(wave(tag), []).append(tag_to_sub[tag])
+    wave_cards = []
+    for n in sorted(waves):
+        title = "▶ Start here" if n == 1 else f"Wave {n}" + (" · finish line" if n == max(waves) else "")
+        count = f"{len(waves[n])} task" + ("s" if len(waves[n]) > 1 else "")
+        wave_cards.append(
+            f'<div class="wave{" start" if n == 1 else ""}"><h3>{title}</h3><div class="count">{count}</div>'
+            f'<div class="chips">{"".join(chip(s) for s in waves[n])}</div></div>'
+        )
+
+    story_cards = []
+    for story in sorted(stories, key=lambda s: int(s["key"].split("-")[1])):
+        subs = sorted((s for s in story["_subtasks"] if s["_tag"]), key=lambda s: s["_tag"])
+        if not subs:
+            continue
+        classes = [_status_class(s["_status"]) for s in subs]
+        bar = "".join(
+            f'<span class="{c}" style="width:{round(100 * classes.count(c) / len(subs), 1)}%"></span>'
+            for c in ("done", "review", "progress")
+        )
+        story_cards.append(
+            f'<div class="story-card"><div class="head">'
+            f'<a class="key" href="https://{SITE}/browse/{story["key"]}">{story["key"]}</a>'
+            f'<span class="count">{classes.count("done")} / {len(subs)} done</span></div>'
+            f'<h3>{html.escape(story["fields"]["summary"])}</h3>'
+            f'<div class="mini-bar">{bar}</div>'
+            f'<div class="chips">{"".join(chip(s) for s in subs)}</div></div>'
+        )
+
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
 
     done_pct = round(100 * done / total, 1) if total else 0
@@ -296,6 +375,8 @@ def _render(sprint: dict, issues: list[dict]) -> str:
         progress=progress,
         todo=todo,
         mermaid=mermaid,
+        waves="\n    ".join(wave_cards),
+        stories="\n    ".join(story_cards),
         rows="\n      ".join(rows),
         sprint_num=_sprint_num_from_name(sprint_name),
         done_pct=done_pct,
@@ -364,6 +445,29 @@ TEMPLATE = """<!doctype html>
   .chip.done {{ background: var(--done-bg); color: var(--done-fg); }}      .chip.done .dot {{ background: var(--done-stroke); }}
   .chip.blocked {{ background: var(--blocked-bg); color: var(--blocked-fg); }}  .chip.blocked .dot {{ background: var(--blocked-stroke); }}
 
+  .waves {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }}
+  .wave {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }}
+  .wave h3 {{ margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }}
+  .wave .count {{ color: var(--muted); font-size: 11px; font-weight: 500; }}
+  .wave .chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }}
+  .wave .chip {{ white-space: normal; }}
+  .wave.start {{ border-color: var(--done-stroke); background: linear-gradient(180deg, var(--done-bg) 0%, var(--surface) 90%); }}
+  .wave.start h3 {{ color: var(--done-fg); }}
+
+  .stories {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }}
+  .story-card {{ background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }}
+  .story-card .head {{ display: flex; align-items: baseline; gap: 10px; justify-content: space-between; }}
+  .story-card .key {{ font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 4px; text-decoration: none; }}
+  .story-card .key:hover {{ background: var(--accent); color: white; }}
+  .story-card .count {{ color: var(--muted); font-size: 12px; }}
+  .story-card h3 {{ margin: 0; font-size: 14px; font-weight: 600; }}
+  .story-card .mini-bar {{ height: 4px; background: var(--todo-bg); border-radius: 2px; overflow: hidden; display: flex; }}
+  .story-card .mini-bar span {{ height: 100%; }}
+  .story-card .mini-bar .done {{ background: var(--done-stroke); }}
+  .story-card .mini-bar .progress {{ background: var(--progress-stroke); }}
+  .story-card .mini-bar .review {{ background: var(--review-stroke); }}
+  .story-card .chips {{ display: flex; flex-wrap: wrap; gap: 6px; }}
+
   .legend {{ display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 14px; }}
   .legend-swatch {{ display: inline-flex; align-items: center; gap: 6px; }}
   .legend-swatch .sw {{ width: 10px; height: 10px; border-radius: 50%; display: inline-block; }}
@@ -389,7 +493,7 @@ TEMPLATE = """<!doctype html>
 <header class="hero">
   <div class="eyebrow">Sprint {sprint_num}</div>
   <h1>{title}</h1>
-  <div class="meta">{dates} · generated {generated} from Jira · rerun <code>python3 scripts/gen_sprint_status.py {sprint_num}</code></div>
+  <div class="meta">{dates} · generated {generated} from Jira · updated by <code>scripts/gen_sprint_status.py</code>, see AGENTS.md</div>
 
   <div class="progress-shell" aria-label="progress">
     <span class="done"     style="width: {done_pct}%"></span>
@@ -409,6 +513,22 @@ TEMPLATE = """<!doctype html>
     <div class="stat"><div class="label">Stories</div><div class="value">{story_count}</div></div>
   </div>
 </header>
+
+<section>
+  <h2>Order of work</h2>
+  <div class="section-sub">Waves follow each subtask's "Depends on" line: a task can start once the tasks it depends on are done. Colours show the Jira status.</div>
+  <div class="waves">
+    {waves}
+  </div>
+</section>
+
+<section>
+  <h2>By story</h2>
+  <div class="section-sub">Each story groups its subtasks. Click a key or a task to open it in Jira.</div>
+  <div class="stories">
+    {stories}
+  </div>
+</section>
 
 <section>
   <h2>Dependency graph</h2>
@@ -464,19 +584,24 @@ TEMPLATE = """<!doctype html>
 
 
 def main() -> None:
-    if len(sys.argv) != 2 or not sys.argv[1].isdigit():
-        sys.exit("Usage: python3 scripts/gen_sprint_status.py <sprint_number>")
-    n = int(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Regenerate the sprint status page s<N>.html.")
+    parser.add_argument("sprint", type=int, help="sprint number, 1 for S1")
+    parser.add_argument("--from-json", type=pathlib.Path, help="read the sprint from this JSON file, not the Jira API")
+    parser.add_argument("--out", type=pathlib.Path, required=True, help="folder for s<N>.html: a sprint-status worktree")
+    args = parser.parse_args()
 
-    board_id = _find_board_id()
-    sprint = _find_sprint(board_id, n)
-    issues = _sprint_issues(sprint["id"])
+    if args.from_json:
+        sprint, issues = _from_json(args.from_json)
+    else:
+        board_id = _find_board_id()
+        sprint = _find_sprint(board_id, args.sprint)
+        issues = _sprint_issues(sprint["id"])
     out = _render(sprint, issues)
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"s{n}.html"
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = args.out / f"s{args.sprint}.html"
     path.write_text(out, encoding="utf-8")
-    print(f"wrote {path.relative_to(REPO_ROOT)}  ({len(issues)} issues)")
+    print(f"wrote {path}  ({len(issues)} issues)")
 
 
 if __name__ == "__main__":
