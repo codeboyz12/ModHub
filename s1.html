@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ModHub — S1 — วางฐาน + ค้นหาวิชาได้</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root {
+    --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #64748b;
+    --border: #e2e8f0; --border-strong: #cbd5e1;
+    --accent: #4f46e5; --accent-soft: #eef2ff;
+    --todo-bg: #f1f5f9; --todo-fg: #475569; --todo-stroke: #94a3b8;
+    --progress-bg: #fef3c7; --progress-fg: #92400e; --progress-stroke: #f59e0b;
+    --review-bg: #ede9fe; --review-fg: #5b21b6; --review-stroke: #8b5cf6;
+    --done-bg: #d1fae5; --done-fg: #065f46; --done-stroke: #10b981;
+    --blocked-bg: #fee2e2; --blocked-fg: #991b1b; --blocked-stroke: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Thai", Arial, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  nav { margin-bottom: 20px; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 6px; }
+  nav a:hover { color: var(--accent); background: var(--accent-soft); }
+
+  .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; margin-bottom: 20px; }
+  .hero .eyebrow { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 8px; }
+  .hero h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  .hero .meta { color: var(--muted); font-size: 13px; }
+  .progress-shell { margin-top: 22px; background: var(--todo-bg); border-radius: 999px; height: 10px; overflow: hidden; display: flex; }
+  .progress-shell > span { display: block; height: 100%; }
+  .progress-shell .done { background: var(--done-stroke); }
+  .progress-shell .review { background: var(--review-stroke); }
+  .progress-shell .progress { background: var(--progress-stroke); }
+  .progress-shell .blocked { background: var(--blocked-stroke); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+  .stat { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+  .stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .stat .value .total { color: var(--muted); font-weight: 500; font-size: 14px; }
+  .stat.accent { border-color: var(--accent); background: var(--accent-soft); }
+  .stat.accent .label { color: var(--accent); }
+
+  section { margin-top: 28px; }
+  section > h2 { font-size: 16px; margin: 0 0 4px; font-weight: 600; }
+  section > .section-sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12px; text-decoration: none; border: 1px solid transparent; white-space: nowrap; }
+  .chip .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .chip.todo { background: var(--todo-bg); color: var(--todo-fg); }      .chip.todo .dot { background: var(--todo-stroke); }
+  .chip.progress { background: var(--progress-bg); color: var(--progress-fg); }  .chip.progress .dot { background: var(--progress-stroke); }
+  .chip.review { background: var(--review-bg); color: var(--review-fg); }    .chip.review .dot { background: var(--review-stroke); }
+  .chip.done { background: var(--done-bg); color: var(--done-fg); }      .chip.done .dot { background: var(--done-stroke); }
+  .chip.blocked { background: var(--blocked-bg); color: var(--blocked-fg); }  .chip.blocked .dot { background: var(--blocked-stroke); }
+
+  .waves { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .wave { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .wave h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text); }
+  .wave .count { color: var(--muted); font-size: 11px; font-weight: 500; }
+  .wave .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .wave .chip { white-space: normal; }
+  .wave.start { border-color: var(--done-stroke); background: linear-gradient(180deg, var(--done-bg) 0%, var(--surface) 90%); }
+  .wave.start h3 { color: var(--done-fg); }
+
+  .stories { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .story-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .story-card .head { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; }
+  .story-card .key { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 4px; text-decoration: none; }
+  .story-card .key:hover { background: var(--accent); color: white; }
+  .story-card .count { color: var(--muted); font-size: 12px; }
+  .story-card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .story-card .mini-bar { height: 4px; background: var(--todo-bg); border-radius: 2px; overflow: hidden; display: flex; }
+  .story-card .mini-bar span { height: 100%; }
+  .story-card .mini-bar .done { background: var(--done-stroke); }
+  .story-card .mini-bar .progress { background: var(--progress-stroke); }
+  .story-card .mini-bar .review { background: var(--review-stroke); }
+  .story-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .legend-swatch { display: inline-flex; align-items: center; gap: 6px; }
+  .legend-swatch .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .graph-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; overflow-x: auto; }
+
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { background: #fafbfd; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbfd; }
+  td .key-link { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 12px; }
+  td .key-link:hover { text-decoration: underline; }
+  td code { background: var(--todo-bg); padding: 1px 6px; border-radius: 3px; font-size: 11px; color: var(--muted); }
+  code { background: var(--todo-bg); padding: 1px 5px; border-radius: 3px; font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body>
+<main>
+
+<nav><a href="./index.html">← All sprints</a></nav>
+
+<header class="hero">
+  <div class="eyebrow">Sprint 1</div>
+  <h1>S1 — วางฐาน + ค้นหาวิชาได้</h1>
+  <div class="meta">2026-12-21 → 2027-01-18 · generated 2026-12-22 21:15 from Jira · updated by <code>scripts/gen_sprint_status.py</code>, see AGENTS.md</div>
+
+  <div class="progress-shell" aria-label="progress">
+    <span class="done"     style="width: 3.6%"></span>
+    <span class="review"   style="width: 3.6%"></span>
+    <span class="progress" style="width: 7.1%"></span>
+    <span class="blocked"  style="width: 0.0%"></span>
+  </div>
+
+  <div class="stats">
+    <div class="stat accent">
+      <div class="label">Progress</div>
+      <div class="value">4%<span class="total"> of 28</span></div>
+    </div>
+    <div class="stat"><div class="label">Done</div><div class="value">1</div></div>
+    <div class="stat"><div class="label">In progress</div><div class="value">3</div></div>
+    <div class="stat"><div class="label">To do</div><div class="value">24</div></div>
+    <div class="stat"><div class="label">Stories</div><div class="value">6</div></div>
+  </div>
+</header>
+
+<section>
+  <h2>Order of work</h2>
+  <div class="section-sub">Waves follow each subtask's "Depends on" line: a task can start once the tasks it depends on are done. Colours show the Jira status.</div>
+  <div class="waves">
+    <div class="wave start"><h3>▶ Start here</h3><div class="count">1 task</div><div class="chips"><a class="chip done" href="https://chanutsunatho.atlassian.net/browse/SCRUM-37" title="FND-01 · Design ERD / schema for all core tables (user, course, section, wishlist, plan, review, promo, embedding) · Done"><span class="dot"></span>FND-01 · Design ERD / schema for…</a></div></div>
+    <div class="wave"><h3>Wave 2</h3><div class="count">4 tasks</div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-48" title="AUTH-05 · Create user table (id, role, name, ...) · To Do"><span class="dot"></span>AUTH-05 · Create user table (id,…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-51" title="CRS-01 · Create course + course-section tables (code, name, detail, department, instructor, day, time, credits) · To Do"><span class="dot"></span>CRS-01 · Create course + course-s…</a><a class="chip review" href="https://chanutsunatho.atlassian.net/browse/SCRUM-38" title="FND-02 · Write API contract (OpenAPI) for every endpoint in this table · In Review"><span class="dot"></span>FND-02 · Write API contract (Open…</a><a class="chip progress" href="https://chanutsunatho.atlassian.net/browse/SCRUM-39" title="FND-03 · Project scaffold, env config, DB migrations · In Progress"><span class="dot"></span>FND-03 · Project scaffold, env co…</a></div></div>
+    <div class="wave"><h3>Wave 3</h3><div class="count">13 tasks</div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-45" title="AUTH-02 · Login (SSO callback), logout, get current user + role · To Do"><span class="dot"></span>AUTH-02 · Login (SSO callback), l…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-49" title="AUTH-07 · Dev / mock login with test accounts (student, instructor, admin) using the same contract as SSO · To Do"><span class="dot"></span>AUTH-07 · Dev / mock login with t…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-53" title="CRS-03 · Import / sync courses + sections from registrar API (CSV import as PoC fallback) · To Do"><span class="dot"></span>CRS-03 · Import / sync courses +…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-55" title="CRS-05 · Get course detail by course id (with sections) · To Do"><span class="dot"></span>CRS-05 · Get course detail by cou…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-58" title="CRS-08 · Seed demo data (GenEd courses, instructors, students) for dev &amp; PoC · To Do"><span class="dot"></span>CRS-08 · Seed demo data (GenEd co…</a><a class="chip progress" href="https://chanutsunatho.atlassian.net/browse/SCRUM-40" title="FND-04 · App shell: layout, routing, role-based menu (student / instructor) · In Progress"><span class="dot"></span>FND-04 · App shell: layout, routi…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-41" title="FND-05 · Shared error format, input-validation helper, logging · To Do"><span class="dot"></span>FND-05 · Shared error format, inp…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-42" title="FND-06 · CI pipeline, test setup, staging deploy · To Do"><span class="dot"></span>FND-06 · CI pipeline, test setup,…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-110" title="REV-10 · Create review table (course_id, review_text, rating, timestamp + student_id kept hidden) · To Do"><span class="dot"></span>REV-10 · Create review table (cou…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-65" title="SRCH-04 · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic) · To Do"><span class="dot"></span>SRCH-04 · Get courses by searchin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-70" title="SRCH-09 · Select course / section by filter (department, day, time, instructor) · To Do"><span class="dot"></span>SRCH-09 · Select course / section…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-72" title="SRCH-11 · Indexes on department / day / time / instructor · To Do"><span class="dot"></span>SRCH-11 · Indexes on department /…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-84" title="WISH-10 · Create wishlist table (student_id, course_id, created_at; unique pair) · To Do"><span class="dot"></span>WISH-10 · Create wishlist table (…</a></div></div>
+    <div class="wave"><h3>Wave 4</h3><div class="count">7 tasks</div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-44" title="AUTH-01 · Login page / redirect to KMUTT SSO, logout button · To Do"><span class="dot"></span>AUTH-01 · Login page / redirect t…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-47" title="AUTH-04 · Session / token handling + role guard (student vs instructor) · To Do"><span class="dot"></span>AUTH-04 · Session / token handlin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-56" title="CRS-06 · Reusable course card (code, name, instructor, day/time, rating, fav-button slot) · To Do"><span class="dot"></span>CRS-06 · Reusable course card (co…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-62" title="SRCH-01 · Search bar (keyword / instructor name / natural-language query) · To Do"><span class="dot"></span>SRCH-01 · Search bar (keyword / i…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-63" title="SRCH-02 · Filter dropdowns (department, day of week, time) · To Do"><span class="dot"></span>SRCH-02 · Filter dropdowns (depar…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-66" title="SRCH-05 · Validate query params (string / date / time types) · To Do"><span class="dot"></span>SRCH-05 · Validate query params (…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-74" title="SRCH-13 · SPIKE: pick Thai-capable embedding model + test on sample GenEd courses (1-2 days) · To Do"><span class="dot"></span>SRCH-13 · SPIKE: pick Thai-capabl…</a></div></div>
+    <div class="wave"><h3>Wave 5 · finish line</h3><div class="count">3 tasks</div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-57" title="CRS-07 · Course detail page (info, promo posts, reviews area) · To Do"><span class="dot"></span>CRS-07 · Course detail page (info…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-64" title="SRCH-03 · Course result list using course card + empty / loading states · To Do"><span class="dot"></span>SRCH-03 · Course result list usin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-67" title="SRCH-06 · Keyword + instructor-name search and filter query · To Do"><span class="dot"></span>SRCH-06 · Keyword + instructor-na…</a></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>By story</h2>
+  <div class="section-sub">Each story groups its subtasks. Click a key or a task to open it in Jira.</div>
+  <div class="stories">
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-14">SCRUM-14</a><span class="count">1 / 6 done</span></div><h3>[S1] ในฐานะทีมพัฒนา ฉันต้องการโครงสร้างระบบที่พร้อมใช้ (ERD, API contract, scaffold, CI) เพื่อให้ทุก feature ทำคู่ขนานได้</h3><div class="mini-bar"><span class="done" style="width:16.7%"></span><span class="review" style="width:16.7%"></span><span class="progress" style="width:33.3%"></span></div><div class="chips"><a class="chip done" href="https://chanutsunatho.atlassian.net/browse/SCRUM-37" title="FND-01 · Design ERD / schema for all core tables (user, course, section, wishlist, plan, review, promo, embedding) · Done"><span class="dot"></span>FND-01 · Design ERD / schema for…</a><a class="chip review" href="https://chanutsunatho.atlassian.net/browse/SCRUM-38" title="FND-02 · Write API contract (OpenAPI) for every endpoint in this table · In Review"><span class="dot"></span>FND-02 · Write API contract (Open…</a><a class="chip progress" href="https://chanutsunatho.atlassian.net/browse/SCRUM-39" title="FND-03 · Project scaffold, env config, DB migrations · In Progress"><span class="dot"></span>FND-03 · Project scaffold, env co…</a><a class="chip progress" href="https://chanutsunatho.atlassian.net/browse/SCRUM-40" title="FND-04 · App shell: layout, routing, role-based menu (student / instructor) · In Progress"><span class="dot"></span>FND-04 · App shell: layout, routi…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-41" title="FND-05 · Shared error format, input-validation helper, logging · To Do"><span class="dot"></span>FND-05 · Shared error format, inp…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-42" title="FND-06 · CI pipeline, test setup, staging deploy · To Do"><span class="dot"></span>FND-06 · CI pipeline, test setup,…</a></div></div>
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-16">SCRUM-16</a><span class="count">0 / 5 done</span></div><h3>[S1] ในฐานะผู้ใช้ ฉันต้องการ login ด้วยบัญชีทดสอบ (mock) แล้วระบบรู้ว่าเป็นนักศึกษาหรืออาจารย์</h3><div class="mini-bar"><span class="done" style="width:0.0%"></span><span class="review" style="width:0.0%"></span><span class="progress" style="width:0.0%"></span></div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-44" title="AUTH-01 · Login page / redirect to KMUTT SSO, logout button · To Do"><span class="dot"></span>AUTH-01 · Login page / redirect t…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-45" title="AUTH-02 · Login (SSO callback), logout, get current user + role · To Do"><span class="dot"></span>AUTH-02 · Login (SSO callback), l…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-47" title="AUTH-04 · Session / token handling + role guard (student vs instructor) · To Do"><span class="dot"></span>AUTH-04 · Session / token handlin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-48" title="AUTH-05 · Create user table (id, role, name, ...) · To Do"><span class="dot"></span>AUTH-05 · Create user table (id,…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-49" title="AUTH-07 · Dev / mock login with test accounts (student, instructor, admin) using the same contract as SSO · To Do"><span class="dot"></span>AUTH-07 · Dev / mock login with t…</a></div></div>
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-19">SCRUM-19</a><span class="count">0 / 6 done</span></div><h3>[S1] ในฐานะนักศึกษา ฉันต้องการเห็นข้อมูลวิชา GenEd/LNG และเปิดดูรายละเอียดแต่ละวิชาได้</h3><div class="mini-bar"><span class="done" style="width:0.0%"></span><span class="review" style="width:0.0%"></span><span class="progress" style="width:0.0%"></span></div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-51" title="CRS-01 · Create course + course-section tables (code, name, detail, department, instructor, day, time, credits) · To Do"><span class="dot"></span>CRS-01 · Create course + course-s…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-53" title="CRS-03 · Import / sync courses + sections from registrar API (CSV import as PoC fallback) · To Do"><span class="dot"></span>CRS-03 · Import / sync courses +…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-55" title="CRS-05 · Get course detail by course id (with sections) · To Do"><span class="dot"></span>CRS-05 · Get course detail by cou…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-56" title="CRS-06 · Reusable course card (code, name, instructor, day/time, rating, fav-button slot) · To Do"><span class="dot"></span>CRS-06 · Reusable course card (co…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-57" title="CRS-07 · Course detail page (info, promo posts, reviews area) · To Do"><span class="dot"></span>CRS-07 · Course detail page (info…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-58" title="CRS-08 · Seed demo data (GenEd courses, instructors, students) for dev &amp; PoC · To Do"><span class="dot"></span>CRS-08 · Seed demo data (GenEd co…</a></div></div>
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-21">SCRUM-21</a><span class="count">0 / 9 done</span></div><h3>[S1] ในฐานะนักศึกษา ฉันต้องการค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา</h3><div class="mini-bar"><span class="done" style="width:0.0%"></span><span class="review" style="width:0.0%"></span><span class="progress" style="width:0.0%"></span></div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-62" title="SRCH-01 · Search bar (keyword / instructor name / natural-language query) · To Do"><span class="dot"></span>SRCH-01 · Search bar (keyword / i…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-63" title="SRCH-02 · Filter dropdowns (department, day of week, time) · To Do"><span class="dot"></span>SRCH-02 · Filter dropdowns (depar…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-64" title="SRCH-03 · Course result list using course card + empty / loading states · To Do"><span class="dot"></span>SRCH-03 · Course result list usin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-65" title="SRCH-04 · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic) · To Do"><span class="dot"></span>SRCH-04 · Get courses by searchin…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-66" title="SRCH-05 · Validate query params (string / date / time types) · To Do"><span class="dot"></span>SRCH-05 · Validate query params (…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-67" title="SRCH-06 · Keyword + instructor-name search and filter query · To Do"><span class="dot"></span>SRCH-06 · Keyword + instructor-na…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-70" title="SRCH-09 · Select course / section by filter (department, day, time, instructor) · To Do"><span class="dot"></span>SRCH-09 · Select course / section…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-72" title="SRCH-11 · Indexes on department / day / time / instructor · To Do"><span class="dot"></span>SRCH-11 · Indexes on department /…</a><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-74" title="SRCH-13 · SPIKE: pick Thai-capable embedding model + test on sample GenEd courses (1-2 days) · To Do"><span class="dot"></span>SRCH-13 · SPIKE: pick Thai-capabl…</a></div></div>
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-25">SCRUM-25</a><span class="count">0 / 1 done</span></div><h3>[S1] ในฐานะระบบ ฉันต้องมีตาราง wishlist ไว้ก่อน เพื่อให้ feature อื่นอ้างถึงได้</h3><div class="mini-bar"><span class="done" style="width:0.0%"></span><span class="review" style="width:0.0%"></span><span class="progress" style="width:0.0%"></span></div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-84" title="WISH-10 · Create wishlist table (student_id, course_id, created_at; unique pair) · To Do"><span class="dot"></span>WISH-10 · Create wishlist table (…</a></div></div>
+    <div class="story-card"><div class="head"><a class="key" href="https://chanutsunatho.atlassian.net/browse/SCRUM-30">SCRUM-30</a><span class="count">0 / 1 done</span></div><h3>[S1] ในฐานะระบบ ฉันต้องมีตาราง review ที่เก็บ student_id แบบซ่อนไว้</h3><div class="mini-bar"><span class="done" style="width:0.0%"></span><span class="review" style="width:0.0%"></span><span class="progress" style="width:0.0%"></span></div><div class="chips"><a class="chip todo" href="https://chanutsunatho.atlassian.net/browse/SCRUM-110" title="REV-10 · Create review table (course_id, review_text, rating, timestamp + student_id kept hidden) · To Do"><span class="dot"></span>REV-10 · Create review table (cou…</a></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Dependency graph</h2>
+  <div class="section-sub">Boxes are stories. Arrows point from a task to the ones it unblocks. Click a node to open in Jira.</div>
+  <div class="legend">
+    <span class="legend-swatch"><span class="sw" style="background: var(--todo-stroke)"></span>To Do</span>
+    <span class="legend-swatch"><span class="sw" style="background: var(--progress-stroke)"></span>In Progress</span>
+    <span class="legend-swatch"><span class="sw" style="background: var(--review-stroke)"></span>In Review</span>
+    <span class="legend-swatch"><span class="sw" style="background: var(--done-stroke)"></span>Done</span>
+    <span class="legend-swatch"><span class="sw" style="background: var(--blocked-stroke)"></span>Blocked</span>
+  </div>
+  <div class="graph-card">
+    <div class="mermaid">
+flowchart LR
+  classDef todo fill:#f1f5f9,stroke:#94a3b8,color:#475569
+  classDef progress fill:#fef3c7,stroke:#f59e0b,color:#92400e
+  classDef review fill:#ede9fe,stroke:#8b5cf6,color:#5b21b6
+  classDef done fill:#d1fae5,stroke:#10b981,color:#065f46
+  classDef blocked fill:#fee2e2,stroke:#ef4444,color:#991b1b
+
+  subgraph SCRUM14["SCRUM-14 · [S1] ในฐานะทีมพัฒนา ฉันต้องการโครงสร้างระบบที่พร้อมใช้ (ERD, API contract, scaffold, CI) เพื่อให้ทุก feature ทำคู่ขนานได้"]
+    FND01["FND-01 · Design ERD / schema for all core tables (user, course, section, wishlist, plan, review, promo, embedding)"]
+    FND02["FND-02 · Write API contract (OpenAPI) for every endpoint in this table"]
+    FND03["FND-03 · Project scaffold, env config, DB migrations"]
+    FND04["FND-04 · App shell: layout, routing, role-based menu (student / instructor)"]
+    FND05["FND-05 · Shared error format, input-validation helper, logging"]
+    FND06["FND-06 · CI pipeline, test setup, staging deploy"]
+  end
+  subgraph SCRUM16["SCRUM-16 · [S1] ในฐานะผู้ใช้ ฉันต้องการ login ด้วยบัญชีทดสอบ (mock) แล้วระบบรู้ว่าเป็นนักศึกษาหรืออาจารย์"]
+    AUTH01["AUTH-01 · Login page / redirect to KMUTT SSO, logout button"]
+    AUTH02["AUTH-02 · Login (SSO callback), logout, get current user + role"]
+    AUTH04["AUTH-04 · Session / token handling + role guard (student vs instructor)"]
+    AUTH05["AUTH-05 · Create user table (id, role, name, ...)"]
+    AUTH07["AUTH-07 · Dev / mock login with test accounts (student, instructor, admin) using the same contract as SSO"]
+  end
+  subgraph SCRUM19["SCRUM-19 · [S1] ในฐานะนักศึกษา ฉันต้องการเห็นข้อมูลวิชา GenEd/LNG และเปิดดูรายละเอียดแต่ละวิชาได้"]
+    CRS01["CRS-01 · Create course + course-section tables (code, name, detail, department, instructor, day, time, credits)"]
+    CRS03["CRS-03 · Import / sync courses + sections from registrar API (CSV import as PoC fallback)"]
+    CRS05["CRS-05 · Get course detail by course id (with sections)"]
+    CRS06["CRS-06 · Reusable course card (code, name, instructor, day/time, rating, fav-button slot)"]
+    CRS07["CRS-07 · Course detail page (info, promo posts, reviews area)"]
+    CRS08["CRS-08 · Seed demo data (GenEd courses, instructors, students) for dev &amp;amp; PoC"]
+  end
+  subgraph SCRUM21["SCRUM-21 · [S1] ในฐานะนักศึกษา ฉันต้องการค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา"]
+    SRCH01["SRCH-01 · Search bar (keyword / instructor name / natural-language query)"]
+    SRCH02["SRCH-02 · Filter dropdowns (department, day of week, time)"]
+    SRCH03["SRCH-03 · Course result list using course card + empty / loading states"]
+    SRCH04["SRCH-04 · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic)"]
+    SRCH05["SRCH-05 · Validate query params (string / date / time types)"]
+    SRCH06["SRCH-06 · Keyword + instructor-name search and filter query"]
+    SRCH09["SRCH-09 · Select course / section by filter (department, day, time, instructor)"]
+    SRCH11["SRCH-11 · Indexes on department / day / time / instructor"]
+    SRCH13["SRCH-13 · SPIKE: pick Thai-capable embedding model + test on sample GenEd courses (1-2 days)"]
+  end
+  subgraph SCRUM25["SCRUM-25 · [S1] ในฐานะระบบ ฉันต้องมีตาราง wishlist ไว้ก่อน เพื่อให้ feature อื่นอ้างถึงได้"]
+    WISH10["WISH-10 · Create wishlist table (student_id, course_id, created_at; unique pair)"]
+  end
+  subgraph SCRUM30["SCRUM-30 · [S1] ในฐานะระบบ ฉันต้องมีตาราง review ที่เก็บ student_id แบบซ่อนไว้"]
+    REV10["REV-10 · Create review table (course_id, review_text, rating, timestamp + student_id kept hidden)"]
+  end
+
+  FND01 --> FND02
+  FND01 --> FND03
+  FND02 --> FND04
+  FND03 --> FND05
+  FND03 --> FND06
+  FND04 --> AUTH01
+  AUTH02 --> AUTH01
+  FND02 --> AUTH02
+  AUTH05 --> AUTH04
+  AUTH07 --> AUTH04
+  FND01 --> AUTH05
+  FND03 --> AUTH07
+  AUTH05 --> AUTH07
+  FND01 --> CRS01
+  CRS01 --> CRS03
+  FND02 --> CRS05
+  FND04 --> CRS06
+  CRS05 --> CRS07
+  CRS06 --> CRS07
+  CRS01 --> CRS08
+  AUTH05 --> CRS08
+  FND04 --> SRCH01
+  FND04 --> SRCH02
+  CRS06 --> SRCH03
+  SRCH04 --> SRCH03
+  FND02 --> SRCH04
+  FND05 --> SRCH05
+  SRCH05 --> SRCH06
+  SRCH09 --> SRCH06
+  CRS01 --> SRCH09
+  CRS01 --> SRCH11
+  CRS08 --> SRCH13
+  CRS01 --> WISH10
+  AUTH05 --> WISH10
+  CRS01 --> REV10
+  AUTH05 --> REV10
+
+  class FND01 done
+  class FND02 review
+  class FND03,FND04 progress
+  class FND05,FND06,AUTH01,AUTH02,AUTH04,AUTH05,AUTH07,CRS01,CRS03,CRS05,CRS06,CRS07,CRS08,SRCH01,SRCH02,SRCH03,SRCH04,SRCH05,SRCH06,SRCH09,SRCH11,SRCH13,WISH10,REV10 todo
+
+  click FND01 href "https://chanutsunatho.atlassian.net/browse/SCRUM-37" _blank
+  click FND02 href "https://chanutsunatho.atlassian.net/browse/SCRUM-38" _blank
+  click FND03 href "https://chanutsunatho.atlassian.net/browse/SCRUM-39" _blank
+  click FND04 href "https://chanutsunatho.atlassian.net/browse/SCRUM-40" _blank
+  click FND05 href "https://chanutsunatho.atlassian.net/browse/SCRUM-41" _blank
+  click FND06 href "https://chanutsunatho.atlassian.net/browse/SCRUM-42" _blank
+  click AUTH01 href "https://chanutsunatho.atlassian.net/browse/SCRUM-44" _blank
+  click AUTH02 href "https://chanutsunatho.atlassian.net/browse/SCRUM-45" _blank
+  click AUTH04 href "https://chanutsunatho.atlassian.net/browse/SCRUM-47" _blank
+  click AUTH05 href "https://chanutsunatho.atlassian.net/browse/SCRUM-48" _blank
+  click AUTH07 href "https://chanutsunatho.atlassian.net/browse/SCRUM-49" _blank
+  click CRS01 href "https://chanutsunatho.atlassian.net/browse/SCRUM-51" _blank
+  click CRS03 href "https://chanutsunatho.atlassian.net/browse/SCRUM-53" _blank
+  click CRS05 href "https://chanutsunatho.atlassian.net/browse/SCRUM-55" _blank
+  click CRS06 href "https://chanutsunatho.atlassian.net/browse/SCRUM-56" _blank
+  click CRS07 href "https://chanutsunatho.atlassian.net/browse/SCRUM-57" _blank
+  click CRS08 href "https://chanutsunatho.atlassian.net/browse/SCRUM-58" _blank
+  click SRCH01 href "https://chanutsunatho.atlassian.net/browse/SCRUM-62" _blank
+  click SRCH02 href "https://chanutsunatho.atlassian.net/browse/SCRUM-63" _blank
+  click SRCH03 href "https://chanutsunatho.atlassian.net/browse/SCRUM-64" _blank
+  click SRCH04 href "https://chanutsunatho.atlassian.net/browse/SCRUM-65" _blank
+  click SRCH05 href "https://chanutsunatho.atlassian.net/browse/SCRUM-66" _blank
+  click SRCH06 href "https://chanutsunatho.atlassian.net/browse/SCRUM-67" _blank
+  click SRCH09 href "https://chanutsunatho.atlassian.net/browse/SCRUM-70" _blank
+  click SRCH11 href "https://chanutsunatho.atlassian.net/browse/SCRUM-72" _blank
+  click SRCH13 href "https://chanutsunatho.atlassian.net/browse/SCRUM-74" _blank
+  click WISH10 href "https://chanutsunatho.atlassian.net/browse/SCRUM-84" _blank
+  click REV10 href "https://chanutsunatho.atlassian.net/browse/SCRUM-110" _blank
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>All subtasks</h2>
+  <div class="section-sub">Depends-on and unblocks columns come from each subtask's description.</div>
+  <div class="table-card">
+  <table>
+    <thead>
+      <tr><th>Key</th><th>Task</th><th>Story</th><th>Status</th><th>Depends on</th><th>Unblocks</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-37">SCRUM-37</a></td><td>FND-01 · Design ERD / schema for all core tables (user, course, section, wishlist, plan, review, promo, embedding)</td><td><code>SCRUM-14</code></td><td><span class="chip done"><span class="dot"></span>Done</span></td><td>—</td><td>AUTH-05, CRS-01, FND-02, FND-03</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-38">SCRUM-38</a></td><td>FND-02 · Write API contract (OpenAPI) for every endpoint in this table</td><td><code>SCRUM-14</code></td><td><span class="chip review"><span class="dot"></span>In Review</span></td><td>FND-01</td><td>AUTH-02, CRS-05, FND-04, SRCH-04</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-39">SCRUM-39</a></td><td>FND-03 · Project scaffold, env config, DB migrations</td><td><code>SCRUM-14</code></td><td><span class="chip progress"><span class="dot"></span>In Progress</span></td><td>FND-01</td><td>AUTH-07, FND-05, FND-06</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-40">SCRUM-40</a></td><td>FND-04 · App shell: layout, routing, role-based menu (student / instructor)</td><td><code>SCRUM-14</code></td><td><span class="chip progress"><span class="dot"></span>In Progress</span></td><td>FND-02</td><td>AUTH-01, CRS-06, SRCH-01, SRCH-02</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-41">SCRUM-41</a></td><td>FND-05 · Shared error format, input-validation helper, logging</td><td><code>SCRUM-14</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-03</td><td>SRCH-05</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-42">SCRUM-42</a></td><td>FND-06 · CI pipeline, test setup, staging deploy</td><td><code>SCRUM-14</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-03</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-44">SCRUM-44</a></td><td>AUTH-01 · Login page / redirect to KMUTT SSO, logout button</td><td><code>SCRUM-16</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-04, AUTH-02</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-45">SCRUM-45</a></td><td>AUTH-02 · Login (SSO callback), logout, get current user + role</td><td><code>SCRUM-16</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-02</td><td>AUTH-01</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-47">SCRUM-47</a></td><td>AUTH-04 · Session / token handling + role guard (student vs instructor)</td><td><code>SCRUM-16</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>AUTH-05, AUTH-07</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-48">SCRUM-48</a></td><td>AUTH-05 · Create user table (id, role, name, ...)</td><td><code>SCRUM-16</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-01</td><td>AUTH-04, AUTH-07, CRS-08, REV-10, WISH-10</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-49">SCRUM-49</a></td><td>AUTH-07 · Dev / mock login with test accounts (student, instructor, admin) using the same contract as SSO</td><td><code>SCRUM-16</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-03, AUTH-05</td><td>AUTH-04</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-51">SCRUM-51</a></td><td>CRS-01 · Create course + course-section tables (code, name, detail, department, instructor, day, time, credits)</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-01</td><td>CRS-03, CRS-08, REV-10, SRCH-09, SRCH-11, WISH-10</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-53">SCRUM-53</a></td><td>CRS-03 · Import / sync courses + sections from registrar API (CSV import as PoC fallback)</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-55">SCRUM-55</a></td><td>CRS-05 · Get course detail by course id (with sections)</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-02</td><td>CRS-07</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-56">SCRUM-56</a></td><td>CRS-06 · Reusable course card (code, name, instructor, day/time, rating, fav-button slot)</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-04</td><td>CRS-07, SRCH-03</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-57">SCRUM-57</a></td><td>CRS-07 · Course detail page (info, promo posts, reviews area)</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-05, CRS-06</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-58">SCRUM-58</a></td><td>CRS-08 · Seed demo data (GenEd courses, instructors, students) for dev &amp; PoC</td><td><code>SCRUM-19</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01, AUTH-05</td><td>SRCH-13</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-62">SCRUM-62</a></td><td>SRCH-01 · Search bar (keyword / instructor name / natural-language query)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-04</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-63">SCRUM-63</a></td><td>SRCH-02 · Filter dropdowns (department, day of week, time)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-04</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-64">SCRUM-64</a></td><td>SRCH-03 · Course result list using course card + empty / loading states</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-06, SRCH-04</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-65">SCRUM-65</a></td><td>SRCH-04 · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-02</td><td>SRCH-03</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-66">SCRUM-66</a></td><td>SRCH-05 · Validate query params (string / date / time types)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>FND-05</td><td>SRCH-06</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-67">SCRUM-67</a></td><td>SRCH-06 · Keyword + instructor-name search and filter query</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>SRCH-05, SRCH-09</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-70">SCRUM-70</a></td><td>SRCH-09 · Select course / section by filter (department, day, time, instructor)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01</td><td>SRCH-06</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-72">SCRUM-72</a></td><td>SRCH-11 · Indexes on department / day / time / instructor</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-74">SCRUM-74</a></td><td>SRCH-13 · SPIKE: pick Thai-capable embedding model + test on sample GenEd courses (1-2 days)</td><td><code>SCRUM-21</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-08</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-84">SCRUM-84</a></td><td>WISH-10 · Create wishlist table (student_id, course_id, created_at; unique pair)</td><td><code>SCRUM-25</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01, AUTH-05</td><td>—</td></tr>
+      <tr><td><a class="key-link" href="https://chanutsunatho.atlassian.net/browse/SCRUM-110">SCRUM-110</a></td><td>REV-10 · Create review table (course_id, review_text, rating, timestamp + student_id kept hidden)</td><td><code>SCRUM-30</code></td><td><span class="chip todo"><span class="dot"></span>To Do</span></td><td>CRS-01, AUTH-05</td><td>—</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+</main>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: "loose",
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif",
+    flowchart: { useMaxWidth: true, htmlLabels: true, nodeSpacing: 32, rankSpacing: 60, curve: "basis" },
+    themeVariables: {
+      primaryColor: "#f1f5f9", primaryBorderColor: "#94a3b8", primaryTextColor: "#0f172a",
+      lineColor: "#94a3b8", clusterBkg: "#fafbfd", clusterBorder: "#cbd5e1", fontSize: "13px"
+    }
+  });
+</script>
+
+</body>
+</html>
