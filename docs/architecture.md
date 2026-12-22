@@ -1,0 +1,155 @@
+# SE Platform Architecture
+
+Context for coding agents and new team members. Source: the team's architecture diagram (`docs/architecture.png`) and the Jira backlog of project `SCRUM`.
+Items marked **Open** are not decided. Do not decide them in code; raise them as questions.
+
+## 1. Product
+
+A course search platform for General Education and Language courses.
+- **Students** search and filter courses, read course details and reviews, save courses to a wishlist, plan a timetable, and write anonymous reviews.
+- **Instructors** manage their courses, post promotions, and see aggregate interest and anonymous reviews for their courses.
+- **Admins** import course data and moderate reviews.
+
+## 2. System at a glance
+
+```
+Browser (student, instructor)
+   │ HTTPS
+   ▼
+Proxy: Caddy or Nginx, port 443            (Open: choose one)
+   │ serves the React static build
+   │ forwards /api/* to FastAPI
+   ▼
+Frontend (React)  ── REST / JSON via /api ──►  Backend API (FastAPI)
+                                                 │  SQL through SQLAlchemy, promo image files
+                                                 ▼
+                                   PostgreSQL + pgvector     Promo images volume
+
+Backend ── SSO login ──► KMUTT SSO              (Open: OIDC, SAML or CAS)
+Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
+```
+
+## 3. Components
+
+### 3.1 Edge proxy
+- Caddy or Nginx on port 443. **Open:** pick one and record it in `docs/adr/`.
+- Terminates TLS, serves the built React files, forwards `/api/*` to FastAPI.
+
+### 3.2 Frontend
+- React 19, Vite, TypeScript, TanStack Router, TanStack Query.
+- Static build, no server side rendering.
+- Five feature areas, each a folder in `frontend/src/features/`:
+
+| Feature | Folder | What it shows |
+|---|---|---|
+| Search and filter | `search` | Search bar, dropdown filters (department, day, time), result list of course cards |
+| Course detail | `course_detail` | Course information, promotion posts, reviews and average rating |
+| Wishlist | `wishlist` | Saved courses and basic stats |
+| Timetable simulator | `timetable` | Weekly grid, time conflicts, Plan A and Plan B |
+| Instructor studio | `instructor_studio` | Add and edit courses, post promotions, view feedback |
+
+### 3.3 Backend API
+- FastAPI (Python), SQLAlchemy, Alembic migrations.
+- The API contract is `docs/api/openapi.yaml`. Frontend and backend both follow it.
+- Endpoints, grouped as in the diagram (all reached through `/api`):
+
+| Group | Endpoint | Purpose | Backend feature |
+|---|---|---|---|
+| Student | `/courses/search` | Hybrid search: keyword plus semantic | `search` |
+| Student | `/wishlist` | Save and remove courses | `wishlist` |
+| Student | `/plans` | Save and load timetable plans | `plans` |
+| Student | `/courses/{id}/reviews` | Read and write reviews | `reviews` |
+| Instructor | `/instructor/courses` | Courses the instructor manages | `instructor` |
+| Instructor | `/promo` | Promotion posts with images | `instructor` |
+| Instructor | `/feedback/wishlist` | Wishlist counts, **aggregate only** | `instructor` |
+| Instructor | `/feedback/reviews` | Reviews, **anonymous only** | `instructor` |
+| Platform | `/auth/*` | Login, logout, current user and role | `auth` |
+| Platform | `/courses/{id}` | Course detail | `courses` |
+| Platform | `/sync/registrar` | Pull course data from the registrar | `sync` |
+| Platform | `/admin/import` | Import course data from a file | `admin` |
+
+### 3.4 Shared services (`backend/app/shared/`)
+
+| Service | File | Role |
+|---|---|---|
+| Embedding model | `embedding.py` | Multilingual, Thai capable model running on CPU. Produces course text embeddings |
+| Thai text search | `thai_text.py` | PyThaiNLP tokenisation for keyword search with pg_trgm |
+| Review guard | `review_guard.py` | Profanity filter (Thai and English) and passed course check |
+| Scheduler | `scheduler.py` | Daily jobs: registrar sync and embedding generation |
+
+Plus `config.py` (settings from environment variables), `db.py` (database session) and `errors.py` (domain errors).
+
+### 3.5 Data layer
+- One PostgreSQL database with the pgvector extension, one volume.
+- Main tables: users, courses, sections, wishlist, plans, reviews, promo.
+- Courses carry a `text_embedding` vector column with an HNSW index for semantic search.
+- B-tree indexes for filters, trigram (pg_trgm) indexes for keyword search.
+- Reviews store `student_id` internally and never expose it.
+- Wishlist has a unique (student_id, course_id) pair.
+- Promo images: a Docker volume now, MinIO or S3 later.
+- Backup: nightly `pg_dump`, stored off the machine.
+
+### 3.6 External systems
+- **KMUTT SSO:** real login. **Open:** protocol (OIDC, SAML or CAS) and approval time. Until approved, mock login with test accounts (student, instructor, admin) uses the same contract, so it can be swapped later.
+- **Registrar:** course and section data, synced daily. **Open:** API access or CSV export. CSV import is the fallback.
+
+### 3.7 Deployment
+- One VM running Docker Compose with three containers: proxy, api, db.
+- CI/CD: GitHub Actions builds, tests and deploys to the VM over SSH.
+
+## 4. Key flows
+
+**Search (Sprint 1 keyword, Sprint 3 semantic)**
+1. The search feature calls `GET /api/courses/search` with keyword and filters.
+2. `search/service.py` validates the query and builds filters.
+3. `search/repository.py` runs keyword matching (pg_trgm with PyThaiNLP tokens) and, from Sprint 3, vector similarity (pgvector), then merges the results.
+4. Results return as course cards. The frontend shows loading, empty and error states.
+
+**Login**
+1. `/api/auth/*` signs the user in (mock accounts now, KMUTT SSO later) and returns the role.
+2. Role checks run in a FastAPI dependency before any instructor, feedback or admin endpoint.
+
+**Review**
+1. A logged in student posts a review (one per course; can edit or delete their own).
+2. The review guard checks profanity and, where data exists, whether the student passed the course.
+3. Reviews show on the course page with the average rating. Other students and instructors never see the author.
+
+**Daily jobs**
+1. The scheduler pulls registrar data (API or CSV) and updates courses and sections.
+2. It generates embeddings for new or changed courses. Embeddings are never computed inside a user request.
+
+## 5. Rules that follow from this architecture
+
+- Inside a backend feature: `api.py` → `service.py` → `repository.py`. SQL only in repositories.
+- Features import each other only through `__init__.py` (backend) or `index.ts` (frontend). `shared/` imports no feature.
+- The frontend reaches the backend only through endpoints in `docs/api/openapi.yaml`, through one API client and TanStack Query hooks.
+- No API response contains `student_id` or any student identity. `/feedback/*` returns aggregates or anonymous text only.
+- Database schema changes only through Alembic migrations, and only after a person approves.
+- Settings come from environment variables through `shared/config.py`.
+
+## 6. Feature to Jira map
+
+| Epic | Stories | Sprint |
+|---|---|---|
+| Foundation and QA | SCRUM-14 (ERD, contract, scaffold, CI), SCRUM-15 (user acceptance testing) | 1, 4 |
+| Auth and roles | SCRUM-16 (mock login), SCRUM-17 (SSO request), SCRUM-18 (real SSO) | 1, 2, 3 |
+| Course data | SCRUM-19 (course data and detail), SCRUM-20 (instructor link, passed courses) | 1, 3 |
+| Search and filter | SCRUM-21 (keyword search and filters), SCRUM-22 (embeddings), SCRUM-23 (semantic search) | 1, 2, 3 |
+| Wishlist | SCRUM-25 (table), SCRUM-26 (save and view) | 1, 2 |
+| Timetable simulator | SCRUM-27 (weekly grid, conflicts, plans), SCRUM-28 (auto fill required courses) | 3, 4 |
+| Review | SCRUM-30 (table), SCRUM-31 (write and read reviews), SCRUM-32 (passed course only) | 1, 2, 3 |
+| Instructor course upload | SCRUM-33 | 3 |
+| Promotion posts | SCRUM-34 | 4 |
+| Feedback | SCRUM-35 (wishlist count), SCRUM-36 (instructor feedback page) | 2, 4 |
+
+## 7. Open decisions
+
+Do not decide these in code. Ask, then record the answer in `docs/adr/`.
+
+1. **Staging:** SCRUM-14 asks for deploy to staging, but the architecture has one VM.
+2. **Scheduler:** how daily jobs avoid running more than once when the API runs several workers.
+3. **Embedding load:** where embedding generation runs so it never slows user requests.
+4. **Promo image backup:** `pg_dump` covers only the database, not the images volume.
+5. **Proxy:** Caddy or Nginx.
+6. **SSO protocol:** OIDC, SAML or CAS.
+7. **Passed course data:** whether the registrar provides it. Without it, the passed course check (SCRUM-32) is dropped.

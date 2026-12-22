@@ -13,10 +13,7 @@ Project: course search for General Education and Language courses. Jira project 
 - Run every check for the area you changed before saying a task is done.
 
 ## System
-- Browser → proxy on port 443 (Caddy or Nginx, see `docs/adr/`) → serves the React build and forwards `/api/*` to FastAPI.
-- FastAPI → PostgreSQL with pgvector and pg_trgm. Promo images live in a Docker volume.
-- External: KMUTT SSO for login (protocol not decided), Registrar API or CSV export synced daily.
-- Deployment: one VM, Docker Compose with three containers (proxy, api, db). GitHub Actions deploys over SSH.
+React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, deployed with Docker Compose on one VM. Full description and open decisions: `docs/architecture.md`.
 
 ## Repository map
 - `specs/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story
@@ -27,6 +24,7 @@ Project: course search for General Education and Language courses. Jira project 
 - `frontend/src/features/<feature>/`: search, course_detail, wishlist, timetable, instructor_studio
 - `tests/acceptance/<KEY>/`: acceptance tests owned by the tester
 - Nested `AGENTS.md` in `backend/`, `frontend/` and `tests/` add rules for that area
+- `docs/architecture.md`: full system description. Read it before any design work.
 
 ## Architecture (never break)
 - Inside a backend feature the flow is `api.py` → `service.py` → `repository.py`. Never skip a layer.
