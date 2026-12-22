@@ -25,7 +25,7 @@ mkdir -p .github/workflows docs/adr docs/api docs/agent_workflows specs \
   backend/app/shared backend/tests/unit backend/tests/integration \
   tests/acceptance
 
-FEATURES="courses search wishlist plans reviews instructor auth sync admin"
+FEATURES="courses search wishlist reviews instructor auth sync admin"
 for f in $FEATURES; do
   mkdir -p "backend/app/$f"
   for m in __init__ api service repository schemas models; do
@@ -80,7 +80,7 @@ Project: course search for General Education and Language courses. Jira project 
 - `specs/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story
 - `docs/api/openapi.yaml`: the API contract shared by backend and frontend
 - `docs/adr/`: Architecture Decision Records
-- `backend/app/<feature>/`: courses, search, wishlist, plans, reviews, instructor, auth, sync, admin
+- `backend/app/<feature>/`: courses, search, wishlist, reviews, instructor, auth, sync, admin
 - `backend/app/shared/`: config, db, errors, embedding, thai_text, review_guard, scheduler
 - `frontend/src/features/<feature>/`: search, course_detail, wishlist, timetable, instructor_studio
 - `tests/acceptance/<KEY>/`: acceptance tests owned by the tester
