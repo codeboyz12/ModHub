@@ -195,6 +195,9 @@ Rules for splitting:
 - Size S or M only. Anything L gets split again.
 - Every task names one role: backend or frontend.
 - Every task names the Jira subtask it delivers, by key, from the Subtasks list in requirements.md. Several tasks may share one subtask. If no subtask fits, say so in your reply; do not create one. Agents move subtask status from this mapping (see `AGENTS.md`, Jira).
+- `Needs` lists the tasks that must be merged before this one starts, and only the direct ones. Write `T2` for a task of this story and `SCRUM-14/T5` for a task of another story. Name exact tasks, never a whole story or a Jira subtask, so anyone can tell which tasks can start.
+- Point to another story's task only when that story's tasks.md is on `main`. Until then write `<KEY>/?` with what you need, for example `Needs SCRUM-19/? (courses table)`, and replace it once that tasks.md merges.
+- Once tasks.md is on `main`, never renumber or reuse a task id: other stories point to it. Add new tasks at the end, and mark a dropped task `[-]` with the reason.
 
 Format:
 
@@ -205,7 +208,7 @@ Format:
         Covers R1 R2   Role backend   Size S   Jira SCRUM-62
         Done when <verifiable condition>
 [ ] T2  <title>
-        Covers R3      Role frontend  Size M   Needs T1   Jira SCRUM-63
+        Covers R3      Role frontend  Size M   Needs T1 SCRUM-14/T8   Jira SCRUM-63
         Done when <verifiable condition>
 
 Parallel after T1: T2, T3
@@ -226,6 +229,7 @@ Before handing over, show this table in your reply, not in the files:
 - [ ] Every requirement appears in the design, has at least one test and at least one task
 - [ ] Every task covers at least one requirement, or is labelled as setup or refactor
 - [ ] No task is larger than M, and dependencies form no cycle
+- [ ] Every `Needs` on another story names a task in that story's tasks.md on `main`, or is written `<KEY>/?` with what is needed
 - [ ] Every Ask first item (migration, new dependency, contract change) is flagged
 - [ ] The design follows every architecture rule in `AGENTS.md`
 
