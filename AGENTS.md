@@ -40,6 +40,7 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
 1. `spec-requirements <KEY>`: draft `specs/<KEY>/requirements.md` in EARS with open questions. Gate 1: Product Owner, developer and tester approve.
 2. `spec-design <KEY>`: draft `design.md` and `tasks.md`. Gate 2: backend owner, frontend owner and tester approve the specification pull request.
 3. Implement one task from `tasks.md`: propose a plan and wait for approval before editing. Gate 3: the pull request is approved.
+- Start a task only when every task in its `Needs` is merged, in this story (`T2`) or another (`SCRUM-14/T5`). A `<KEY>/?` entry means the dependency is not known yet: ask before starting.
 - Do not start design while a blocking open question has no answer. Do not start code before Gate 2.
 - If behaviour changes during implementation, update the specification in the same pull request.
 
