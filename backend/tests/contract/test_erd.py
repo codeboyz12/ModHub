@@ -10,8 +10,6 @@ CORE_TABLES = {
     "sections",
     "wishlists",
     "reviews",
-    "plans",
-    "plan_sections",
     "promos",
     "course_embeddings",
 }
