@@ -46,7 +46,13 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
 ## Jira
 - Site `chanutsunatho.atlassian.net`, project `SCRUM`.
 - Read stories with the full description: acceptance criteria sit in the description.
-- Never edit a story, its acceptance criteria or its status. Comment only when a person asks, after they approve the text.
+- Never edit the summary, description or acceptance criteria of an issue. Comment only when a person asks, after they approve the text.
+- Keep Jira status in step with the work, and report every move in your reply. Each task in `tasks.md` names its Jira subtask; several tasks may share one. Move the subtask:
+  - to In Progress when work on any of its tasks starts;
+  - to In Review when every one of its tasks is merged or in an open pull request that has reviewers requested or is marked ready;
+  - to Done when every one of its tasks is merged.
+- Move the story to In Progress when its first task starts. Only a person moves a story to Done, after its acceptance tests pass.
+- Move only issues of the story you are working on. Ask before moving an issue back to an earlier status.
 
 ## Git and pull requests
 - Every change reaches `main` through a pull request, including docs, specs, config and one-line fixes. No exceptions, admins included.

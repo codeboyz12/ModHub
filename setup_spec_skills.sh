@@ -194,6 +194,7 @@ Rules for splitting:
 - Split by layer or by a thin vertical slice. Never one task for a whole feature.
 - Size S or M only. Anything L gets split again.
 - Every task names one role: backend or frontend.
+- Every task names the Jira subtask it delivers, by key, from the Subtasks list in requirements.md. Several tasks may share one subtask. If no subtask fits, say so in your reply; do not create one. Agents move subtask status from this mapping (see `AGENTS.md`, Jira).
 
 Format:
 
@@ -201,10 +202,10 @@ Format:
 # Tasks: <KEY>
 
 [ ] T1  <imperative title>
-        Covers R1 R2   Role backend   Size S
+        Covers R1 R2   Role backend   Size S   Jira SCRUM-62
         Done when <verifiable condition>
 [ ] T2  <title>
-        Covers R3      Role frontend  Size M   Needs T1
+        Covers R3      Role frontend  Size M   Needs T1   Jira SCRUM-63
         Done when <verifiable condition>
 
 Parallel after T1: T2, T3
