@@ -80,12 +80,12 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 Plus `config.py` (settings from environment variables), `db.py` (database session) and `errors.py` (domain errors).
 
 ### 3.5 Data layer
-- One PostgreSQL database with the pgvector extension, one volume.
-- Main tables: users, courses, sections, wishlist, plans, reviews, promo.
-- Courses carry a `text_embedding` vector column with an HNSW index for semantic search.
+- One PostgreSQL database with the pgvector and pg_trgm extensions, one volume.
+- Main tables: users, courses, sections, wishlists, reviews, plans, plan_sections, promos, course_embeddings. Columns, keys and owning stories: `docs/erd.md`.
+- Embeddings live in `course_embeddings`, one row per course, with an HNSW index for semantic search. They are kept apart from `courses`, so the daily sync and the embedding job never write the same rows.
 - B-tree indexes for filters, trigram (pg_trgm) indexes for keyword search.
 - Reviews store `student_id` internally and never expose it.
-- Wishlist has a unique (student_id, course_id) pair.
+- Wishlists have a unique (student_id, course_id) pair.
 - Promo images: a Docker volume now, MinIO or S3 later.
 - Backup: nightly `pg_dump`, stored off the machine.
 

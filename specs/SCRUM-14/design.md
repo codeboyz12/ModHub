@@ -210,4 +210,3 @@ Open items:
 - **10-second health bound** on a cold CI runner (first database start included): measure in T11. If it fails, take it back to the Product Owner. Do not loosen the test.
 - **Render free tier** (sleep after idle, free Postgres expiry, private network on the free plan) is not verified for December 2026. T12 checks it, picks the database host (Render Postgres or Neon) and records both in ADR 0004. `API_UPSTREAM` may need the api's public URL.
 - A person must create the Render services, the database and the GitHub `staging` environment secrets before T12 can merge. Branch protection on `main` that requires the CI checks is a repository setting for an admin.
-- **Docs not yet on `main`:** `docs/architecture.md` is untracked, and the uncommitted `AGENTS.md` change removes the "Architecture (never break)" section. This design follows the removed rules. Both files should reach `main` before or together with this specification.
