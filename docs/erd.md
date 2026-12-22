@@ -16,9 +16,6 @@ erDiagram
     courses ||--o{ wishlists : "saved in"
     users |o--o{ reviews : "writes"
     courses ||--o{ reviews : "has"
-    users ||--o{ plans : "owns"
-    plans ||--o{ plan_sections : "contains"
-    sections ||--o{ plan_sections : "chosen in"
     courses ||--o{ promos : "has"
     users |o--o{ promos : "authors"
     courses ||--o| course_embeddings : "has"
@@ -63,17 +60,6 @@ erDiagram
         text review_text "max 2000"
         timestamptz created_at
         timestamptz updated_at
-    }
-    plans {
-        bigint plan_id PK
-        uuid student_id FK
-        text label "A or B"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    plan_sections {
-        bigint plan_id PK, FK
-        bigint section_id PK, FK
     }
     promos {
         bigint promo_id PK
@@ -148,20 +134,6 @@ Every timestamp is `timestamptz` (stored in UTC) with default `now()`. Every col
 | `created_at`, `updated_at` | timestamptz | |
 | | | unique (`student_id`, `course_id`): one review per student per course |
 
-### plans — SCRUM-27 (Sprint 3), proposed
-| Column | Type | Rules |
-|---|---|---|
-| `plan_id` | bigint | PK, identity |
-| `student_id` | uuid | FK `users`, on delete cascade |
-| `label` | text | `A` or `B`, unique together with `student_id` |
-| `created_at`, `updated_at` | timestamptz | |
-
-### plan_sections — SCRUM-27 (Sprint 3), proposed
-| Column | Type | Rules |
-|---|---|---|
-| `plan_id` | bigint | PK part, FK `plans`, on delete cascade |
-| `section_id` | bigint | PK part, FK `sections`, on delete cascade |
-
 ### promos — SCRUM-34 (Sprint 4), proposed
 | Column | Type | Rules |
 |---|---|---|
@@ -181,6 +153,9 @@ Every timestamp is `timestamptz` (stored in UTC) with default `now()`. Every col
 | `source_hash` | text | hash of the course text that was embedded |
 | `embedding` | vector(N) | N set by the SCRUM-74 spike. HNSW index, cosine distance |
 | `updated_at` | timestamptz | |
+
+## Not stored
+- Timetable plans: no table stores them, because the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing. `sections` stays: search, course detail and the timetable all read day and time from it.
 
 ## Search indexes (SCRUM-21 SRCH-11), proposed
 - btree: `courses.department`, `sections (day_of_week, start_time)`, `sections.instructor_id`
@@ -227,6 +202,7 @@ Every timestamp is `timestamptz` (stored in UTC) with default `now()`. Every col
 - **`wishlists` ใช้ `student_id` + `course_id` เป็น PK:** นักศึกษาหนึ่งคนบันทึกวิชาเดียวกันได้ครั้งเดียว key แบบนี้กันข้อมูลซ้ำได้โดยไม่ต้องมี id เพิ่ม และมี index แยกบน `course_id` ไว้นับว่าแต่ละวิชามีคนสนใจกี่คน (SCRUM-35)
 - **ลบวิชาที่มี wishlist หรือรีวิวไม่ได้ (restrict):** กันการลบวิชาโดยไม่ตั้งใจ จนกว่าจะมีขั้นตอนลบวิชาที่ตกลงกันแล้ว (SCRUM-33) แต่ section ลบตามวิชาได้ (cascade) เพราะ section ไม่มีความหมายถ้าไม่มีวิชา
 - **`course_embeddings` แยกจาก `courses`:** sync ข้อมูลจากทะเบียนทุกวันจะเขียนทับแถวใน `courses` ส่วน job สร้าง embedding เขียนแยกกัน ทั้งสองจะไม่แย่งเขียนแถวเดียวกัน `source_hash` บอกว่าข้อความของวิชาไหนเปลี่ยน ต้องสร้าง embedding ใหม่ และเปลี่ยน model ได้โดยไม่แตะ `courses` (`docs/architecture.md` เดิมเขียนว่าเป็น column ใน `courses` แก้แล้วใน PR นี้)
+- **ไม่มี table เก็บแผนตารางเรียน:** PO ตัดสินเมื่อ 2026-12-22 ว่าหน้าตารางเรียน (SCRUM-27) แค่วาดแผนให้ดูในหน้าเว็บ ไม่บันทึกข้อมูล จึงลบ `plans` และ `plan_sections` ออก แต่ยังเก็บ `sections` ไว้ เพราะการค้นหาด้วยวันและเวลา หน้ารายละเอียดวิชา และหน้าตารางเรียนเองต้องใช้วันและเวลาของแต่ละ section
 - **เวลาใช้ `timestamptz`:** เก็บเป็น UTC ไม่สับสนเรื่อง timezone ตอนนับสถิติรายวัน ส่วนเวลาเรียน (`start_time`, `end_time`) เป็นเวลาท้องถิ่นของตารางเรียน จึงใช้ `time` ธรรมดา
 - **check constraint** (rating 1–5, วัน 1–7, เวลาเลิกหลังเวลาเริ่ม): ให้ฐานข้อมูลกันข้อมูลผิดอีกชั้น แม้โค้ดจะ validate แล้วก็ตาม
 - **ชื่อ table เป็นพหูพจน์:** `user` เป็นคำสงวนใน PostgreSQL ใช้ตรงๆ ต้องใส่เครื่องหมายคำพูดทุกครั้ง จึงใช้พหูพจน์ทั้งหมดให้เหมือนกัน

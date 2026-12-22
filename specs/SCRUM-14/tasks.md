@@ -8,7 +8,7 @@
         Done when the validator passes and the parameters, schemas and error codes match design §3
 [ ] T3  Draw the ERD for all core tables
         Covers R1      Role backend   Size S   Jira FND-01
-        Done when `docs/erd.md` renders on GitHub with the nine tables of design §4, each with PK, FKs, columns and owning story, and architecture §3.5 is updated
+        Done when `docs/erd.md` renders on GitHub with the seven tables of design §4, each with PK, FKs, columns and owning story, and architecture §3.5 is updated
 [ ] T4  Scaffold the backend: config, database session, /health, contract tests
         Covers R1 R2 R3 R4   Role backend   Size M   Needs T1 T2 T3   Jira FND-03
         Done when `uv run pytest` passes `tests/contract` and `tests/health`, `uv run ruff check .` is clean, and ADR 0001 is committed

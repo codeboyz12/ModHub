@@ -19,7 +19,7 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
 - `specs/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story
 - `docs/api/openapi.yaml`: the API contract shared by backend and frontend
 - `docs/adr/`: Architecture Decision Records
-- `backend/app/<feature>/`: courses, search, wishlist, plans, reviews, instructor, auth, sync, admin
+- `backend/app/<feature>/`: courses, search, wishlist, reviews, instructor, auth, sync, admin
 - `backend/app/shared/`: config, db, errors, embedding, thai_text, review_guard, scheduler
 - `frontend/src/features/<feature>/`: search, course_detail, wishlist, timetable, instructor_studio
 - `tests/acceptance/<KEY>/`: acceptance tests owned by the tester

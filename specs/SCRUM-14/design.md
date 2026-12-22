@@ -125,10 +125,10 @@ Naming: plural table names (`user` is a reserved word in PostgreSQL). Primary ke
 | `sections` | `section_id` bigint identity, `course_id`, `section_no`, `instructor_id` null, `day_of_week` smallint 1–7, `start_time` time, `end_time` time > `start_time` | FK courses (cascade), FK users (set null), unique (`course_id`, `section_no`) | SCRUM-19 |
 | `wishlists` | `student_id`, `course_id`, `created_at` timestamptz | PK (`student_id`, `course_id`), FK users (cascade), FK courses (restrict), index `course_id` | SCRUM-25 |
 | `reviews` | `review_id` bigint identity, `course_id`, `student_id` null (server-internal), `rating` smallint 1–5, `review_text` varchar(2000), `created_at`, `updated_at` | FK courses (restrict), FK users (set null), unique (`student_id`, `course_id`) | SCRUM-30 |
-| `plans` | `plan_id` bigint identity, `student_id`, `label` (A, B), `created_at`, `updated_at` | FK users (cascade), unique (`student_id`, `label`) | SCRUM-27 (S3) |
-| `plan_sections` | `plan_id`, `section_id` | PK pair, FK plans (cascade), FK sections (cascade) | SCRUM-27 (S3) |
 | `promos` | `promo_id` bigint identity, `course_id`, `author_id` null, `title`, `body`, `image_path` null, `created_at`, `updated_at` | FK courses (cascade), FK users (set null) | SCRUM-34 (S4) |
 | `course_embeddings` | `course_id`, `model`, `source_hash`, `embedding` vector(N, from SCRUM-74), `updated_at` | PK and FK courses (cascade), HNSW index (cosine) | SCRUM-22 (S2) |
+
+No table stores timetable plans: the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing.
 
 Search indexes (SCRUM-21 SRCH-11): btree `courses.department`, `sections (day_of_week, start_time)`, `sections.instructor_id`; GIN trigram on `courses.code`, `name_th`, `name_en` and `users.name`.
 
