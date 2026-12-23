@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { courseHandlers } from './courses.ts'
 import { searchHandlers } from './search.ts'
 
 export const handlers = [
@@ -10,5 +11,6 @@ export const handlers = [
     }),
   ),
   ...searchHandlers,
+  ...courseHandlers,
 ]
 
