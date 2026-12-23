@@ -30,8 +30,10 @@ info:
     | unknown_account     | 401    | mock login with an unknown test account     |
     | forbidden           | 403    | signed in, but the role may not do this     |
     | not_found           | 404    | no such route, or a mock endpoint under SSO |
+    | course_not_found    | 404    | no course has this course_id                |
     | method_not_allowed  | 405    | the path exists, the HTTP method does not   |
     | internal_error      | 500    | unexpected server error                     |
+    | not_implemented     | 501    | mode=semantic, until SCRUM-23 builds it     |
     | service_unavailable | 503    | a dependency (the database) is down         |
 servers:
   - url: /api
@@ -43,6 +45,8 @@ tags:
     description: Sign in, sign out and the current user. One contract for mock login and KMUTT SSO.
   - name: instructor
     description: Endpoints only instructors may call.
+  - name: courses
+    description: Course search, filters and course detail. Public, so no sign-in is needed.
 
 paths:
   /health:
@@ -221,6 +225,146 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '500': {$ref: '#/components/responses/InternalError'}
 
+  /courses/search:
+    get:
+      operationId: searchCourses
+      tags: [courses]
+      summary: Search and filter courses
+      description: |
+        The search page calls this for every search. With no `q` and no filter
+        it returns every course, so it is also the course list (SCRUM-19 R3).
+        A course matches when it matches `q` and `dept`, and at least one of
+        its sections matches `day` and `time` together. Each card lists only
+        the sections that match, or every section when neither `day` nor
+        `time` is set. Results come in a stable order, so paging with `offset`
+        never skips or repeats a course; the ranking belongs to SCRUM-21.
+      x-roles: [public]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: |
+            Keyword, matched against the course code, the Thai and English
+            names and instructor names, ignoring case (SCRUM-21 R2). Up to 300
+            characters, so a natural-language query fits for semantic search
+            later. Spaces at both ends are ignored; an empty `q` means no keyword.
+          schema:
+            type: string
+            maxLength: 300
+        - name: dept
+          in: query
+          required: false
+          description: |
+            Department code, one of the values of GET /courses/departments.
+            A code with no course gives an empty result, not an error.
+          schema:
+            type: string
+            maxLength: 32
+        - name: day
+          in: query
+          required: false
+          description: Day of the week, ISO numbering. 1 is Monday, 7 is Sunday.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 7
+        - name: time
+          in: query
+          required: false
+          description: |
+            Time range HH:MM-HH:MM, 24-hour, Asia/Bangkok. A section matches
+            when it lies inside the range: it starts at or after the first time
+            and ends at or before the second. The first time must be earlier
+            than the second, otherwise the answer is 400.
+          schema:
+            type: string
+            pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$'
+            examples: ['09:00-12:00']
+        - name: mode
+          in: query
+          required: false
+          description: |
+            `keyword` matches words. `semantic` matches meaning (SCRUM-23).
+            Until SCRUM-23 builds it the answer is 501, so the UI can ship the
+            switch now and nothing in the contract changes later.
+          schema:
+            type: string
+            enum: [keyword, semantic]
+            default: keyword
+        - name: limit
+          in: query
+          required: false
+          description: Most courses in one page.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: How many matching courses to skip, to get the next pages.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: One page of matching courses. An empty `items` is a normal result, not an error.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SearchResponse'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '501': {$ref: '#/components/responses/NotImplemented'}
+
+  /courses/departments:
+    get:
+      operationId: listDepartments
+      tags: [courses]
+      summary: List the department codes for the department filter
+      description: |
+        Feeds the department dropdown of the search page. It lists only
+        departments that have at least one course, so every choice gives results.
+      x-roles: [public]
+      responses:
+        '200':
+          description: Department codes in alphabetical order.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DepartmentList'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /courses/{course_id}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Return one course with all its sections
+      description: |
+        The course detail page calls this (SCRUM-19 R11). It has the card
+        fields plus `detail`, and `sections` always lists every section.
+        Reviews and promotion posts get their own endpoints in later sprints,
+        so the page loads them separately.
+      x-roles: [public]
+      parameters:
+        - name: course_id
+          in: path
+          required: true
+          description: The `course_id` of a course card.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: The course.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CourseDetail'}
+        '400': {$ref: '#/components/responses/ValidationError'}
+        '404': {$ref: '#/components/responses/CourseNotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
 components:
   securitySchemes:
     sessionCookie:
@@ -352,6 +496,113 @@ components:
         status:
           const: ok
 
+    Section:
+      type: object
+      description: One group of a course that students register for. It meets once a week.
+      required: [section_id, section_no, instructor_name, day_of_week, start_time, end_time]
+      properties:
+        section_id:
+          type: integer
+          format: int64
+        section_no:
+          type: string
+          description: Section number as the registrar writes it, unique within the course.
+          examples: ['1']
+        instructor_name:
+          type: [string, 'null']
+          description: Display name of the instructor, null while none is assigned.
+        day_of_week:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 1 is Monday, 7 is Sunday.
+        start_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: HH:MM, 24-hour, Asia/Bangkok.
+          examples: ['09:00']
+        end_time:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: HH:MM, later than start_time.
+          examples: ['12:00']
+
+    CourseCard:
+      type: object
+      description: What one search result card shows (SCRUM-21 R5).
+      required: [course_id, code, name_th, name_en, department, credits, average_rating, review_count, sections]
+      properties:
+        course_id:
+          type: integer
+          format: int64
+          description: The id for GET /courses/{course_id}.
+        code:
+          type: string
+          examples: [GEN111]
+        name_th:
+          type: string
+        name_en:
+          type: [string, 'null']
+          description: English name, null when the registrar has none.
+        department:
+          type: string
+          description: Department code, as listed by GET /courses/departments.
+        credits:
+          type: integer
+          minimum: 0
+        average_rating:
+          type: [number, 'null']
+          minimum: 1
+          maximum: 5
+          description: |
+            Mean of the review ratings, 1.0 to 5.0. null while the course has no
+            review: the UI then shows "ยังไม่มีรีวิว", never 0.
+        review_count:
+          type: integer
+          minimum: 0
+        sections:
+          type: array
+          description: The sections that match `day` and `time`, or every section when neither is set.
+          items: {$ref: '#/components/schemas/Section'}
+
+    CourseDetail:
+      description: A course card plus its description. `sections` always lists every section.
+      allOf:
+        - $ref: '#/components/schemas/CourseCard'
+        - type: object
+          required: [detail]
+          properties:
+            detail:
+              type: [string, 'null']
+              description: Course description, null when the registrar has none.
+
+    SearchResponse:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/CourseCard'}
+        total:
+          type: integer
+          minimum: 0
+          description: How many courses match in all pages together. The UI counts pages from it.
+        limit:
+          type: integer
+          description: The limit used for this page.
+        offset:
+          type: integer
+          description: The offset used for this page.
+
+    DepartmentList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: {type: string}
+          examples: [[GEN, LNG]]
+
   responses:
     ValidationError:
       description: A parameter or body field is invalid. `invalid_params` names each one.
@@ -413,6 +664,18 @@ components:
               - properties:
                   status: {const: 404}
                   code: {const: not_found}
+    CourseNotFound:
+      description: |
+        No course has this course_id. It has its own code so the UI can tell a
+        missing course from a wrong URL (not_found).
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 404}
+                  code: {const: course_not_found}
     InternalError:
       description: Unexpected server error. Details go to the server log only.
       content:
@@ -423,6 +686,16 @@ components:
               - properties:
                   status: {const: 500}
                   code: {const: internal_error}
+    NotImplemented:
+      description: Planned but not built yet. In Sprint 1 this is mode=semantic, which SCRUM-23 builds.
+      content:
+        application/problem+json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Problem'
+              - properties:
+                  status: {const: 501}
+                  code: {const: not_implemented}
     ServiceUnavailable:
       description: The database does not answer. Try again later.
       content:

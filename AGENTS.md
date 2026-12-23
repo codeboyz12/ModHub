@@ -40,16 +40,29 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
 1. `spec-requirements <KEY>`: draft `specs/<KEY>/requirements.md` in EARS with open questions. Gate 1: Product Owner, developer and tester approve.
 2. `spec-design <KEY>`: draft `design.md` and `tasks.md`. Gate 2: backend owner, frontend owner and tester approve the specification pull request.
 3. Implement one task from `tasks.md`: propose a plan and wait for approval before editing. Gate 3: the pull request is approved.
+- Start a task only when every task in its `Needs` is merged, in this story (`T2`) or another (`SCRUM-14/T5`). A `<KEY>/?` entry means the dependency is not known yet: ask before starting.
 - Do not start design while a blocking open question has no answer. Do not start code before Gate 2.
 - If behaviour changes during implementation, update the specification in the same pull request.
 
 ## Jira
 - Site `chanutsunatho.atlassian.net`, project `SCRUM`.
 - Read stories with the full description: acceptance criteria sit in the description.
-- Never edit a story, its acceptance criteria or its status. Comment only when a person asks, after they approve the text.
+- Never edit the summary, description or acceptance criteria of an issue. Comment only when a person asks, after they approve the text.
+- Keep Jira status in step with the work, and report every move in your reply. Each task in `tasks.md` names its Jira subtask; several tasks may share one. Move the subtask:
+  - to In Progress when work on any of its tasks starts;
+  - to In Review when every one of its tasks is merged or in an open pull request that has reviewers requested or is marked ready;
+  - to Done when every one of its tasks is merged.
+- Move the story to In Progress when its first task starts. Only a person moves a story to Done, after its acceptance tests pass.
+- Move only issues of the story you are working on. Ask before moving an issue back to an earlier status.
+- Each time work starts or a pull request is merged, update Jira as above, then regenerate the sprint status page (https://codeboyz12.github.io/ModHub/) so it shows the same statuses:
+  1. Read the sprint's stories (JQL `sprint = <id>`) and their subtasks (`parent in (<story keys>)`) through the Atlassian MCP.
+  2. Write them to a JSON file outside the repository, in the format given in `scripts/gen_sprint_status.py`.
+  3. Run `python3 scripts/gen_sprint_status.py <N> --from-json <file> --out <dir>`, where `<dir>` is a worktree of the `sprint-status` branch, then commit and push that branch.
+  Never edit the generated pages by hand.
 
 ## Git and pull requests
 - Every change reaches `main` through a pull request, including docs, specs, config and one-line fixes. No exceptions, admins included.
+- The `sprint-status` branch holds only the generated sprint pages that GitHub Pages serves. It is the one branch you push to without a pull request, and it never merges into `main`.
 - Work without a Jira task uses `<type>/<short-name>`, for example `docs/pr-rules` or `chore/gitignore`.
 - Branch from fresh `main`: `feat/<KEY>/<task>`, for example `feat/SCRUM-21/T3`.
 - Commit messages: `type(scope): summary (KEY)`, for example `feat(search): validate query params (SCRUM-21)`.
