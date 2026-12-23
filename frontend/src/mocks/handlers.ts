@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { authHandlers } from '../features/auth/handlers.ts'
 
 export const handlers = [
   http.get('*/api/health', () =>
@@ -8,5 +9,6 @@ export const handlers = [
       version: 'mock',
     }),
   ),
+  ...authHandlers,
 ]
 

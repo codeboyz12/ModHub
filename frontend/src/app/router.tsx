@@ -1,14 +1,14 @@
 import {
-  Outlet,
   createRootRoute,
   createRoute,
   createRouter,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { AppShell } from './AppShell.tsx'
 
 const rootRoute = createRootRoute({
-  component: () => <Outlet />,
+  component: AppShell,
 })
 
 const indexRoute = createRoute({
