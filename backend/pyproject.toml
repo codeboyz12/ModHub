@@ -1,0 +1,32 @@
+[project]
+name = "modhub-backend"
+version = "0.1.0"
+description = "ModHub API: course search for KMUTT GenEd and Language courses"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.4",
+    "psycopg[binary]>=3.3.10",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "openapi-spec-validator>=0.9.0",
+    "pytest>=9.2.0",
+    "pyyaml>=6.0.5",
+    "ruff>=0.17.8",
+]
