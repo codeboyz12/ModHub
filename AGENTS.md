@@ -3,7 +3,7 @@
 Rules for every coding agent in this repository (Claude Code, Codex, Antigravity and others).
 The agent drafts. A person owns every change: if the author cannot explain a line, it does not merge.
 
-Project: course search for General Education and Language courses. Jira project `SCRUM`.
+Project: course search for the elective courses of each department, opened by its own instructors. The pilot is the Mathematics department. General Education (GenEd) and Language (LNG) courses are out of scope. Jira project `SCRUM`.
 
 ## Commands
 - Backend, from `backend/`, uv only: `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`

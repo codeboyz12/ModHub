@@ -1,6 +1,7 @@
 # SCRUM-19 [S1] นักศึกษาเห็นข้อมูลวิชา GenEd/LNG และเปิดดูรายละเอียดแต่ละวิชาได้
 Source: Jira SCRUM-19, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-6 Course Data
+Scope change 2026-12-23: the courses are department electives, starting with the Mathematics department, not GenEd/LNG (`docs/architecture.md` §1). The title and subtasks below keep the Jira wording. R13 changed, Q9 added. Needs Gate 1 approval.
 
 ## Acceptance criteria (as written)
 - AC1: มีตารางวิชา + section (department, day, time, credits)
@@ -31,7 +32,7 @@ Parent epic: SCRUM-6 Course Data
 | R10 | WHEN a student opens a course card, THE SYSTEM SHALL navigate to the course detail page for that course. | AC3, CRS-06, CRS-07 |
 | R11 | WHEN a student opens the course detail page, THE SYSTEM SHALL render the course info, a list of sections, a placeholder area for promo posts, and a placeholder area for reviews. | AC3, CRS-07 |
 | R12 | WHILE the course-detail or course-list request is in flight, THE SYSTEM SHALL render a loading state in the relevant area. | CRS-06, CRS-07 |
-| R13 | THE SYSTEM SHALL ship a seed script that loads at least [pending Q2] GenEd and LNG courses with representative sections and instructor rows, loadable from a single documented command. | AC4, CRS-08 |
+| R13 | THE SYSTEM SHALL ship a seed script that loads at least [pending Q2] elective courses of the Mathematics department with representative sections and instructor rows, loadable from a single documented command. | AC4, CRS-08 |
 
 ## Open questions
 ### Q1 Registrar source for S1
@@ -81,6 +82,12 @@ Gap: CRS-03 does not say who runs the import.
 Options: (a) a developer-only CLI command, never exposed via HTTP; (b) a protected API endpoint behind an admin guard.
 Suggested default: (a), keeps the PoC simple and avoids expanding the admin role.
 Blocks: R6, R7.
+
+### Q9 Which courses a student can see
+Gap: the team decided on 2026-12-23 that a student sees the courses they can register for. No table stores the student's programme or the programmes a course is open to, and the contract makes the course list and course detail public.
+Options: (a) store a programme per student and a list of open programmes per course, filled with mock data, and filter the list for signed-in students; visitors see every course; (b) same data, but the list requires sign-in; (c) no filter in the pilot, because every seeded course belongs to one department.
+Suggested default: (a), it meets the decision and keeps the public pages of the approved contract.
+Blocks: R1, R3, R4, R9, R13. Also affects SCRUM-16 (student programme) and SCRUM-21 (search results).
 
 ## Dependencies
 - SCRUM-14: course/section tables live in the ERD (FND-01), migrations (FND-03), shared error format (FND-05), OpenAPI contract (FND-02), app shell (FND-04).

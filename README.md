@@ -1,6 +1,7 @@
 # ModHub
 
-Course search for KMUTT General Education (GenEd) and Language (LNG) courses.
+Course search for the elective courses of each KMUTT department, starting with a
+pilot in the Mathematics department.
 Jira project: `SCRUM` on `chanutsunatho.atlassian.net`.
 
 The agent rules and architecture rules live in [`AGENTS.md`](./AGENTS.md).

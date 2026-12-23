@@ -97,7 +97,7 @@ Every timestamp is `timestamptz` (stored in UTC) with default `now()`. Every col
 | Column | Type | Rules |
 |---|---|---|
 | `course_id` | bigint | PK, identity |
-| `code` | text | unique, for example `GEN111` |
+| `code` | text | unique, for example `CSS335` |
 | `name_th` | text | |
 | `name_en` | text | null |
 | `detail` | text | null |
