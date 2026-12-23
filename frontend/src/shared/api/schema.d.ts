@@ -171,12 +171,24 @@ export interface paths {
         /**
          * Search and filter courses
          * @description The search page calls this for every search. With no `q` and no filter
-         *     it returns every course, so it is also the course list (SCRUM-19 R3).
+         *     it returns every course the caller can see, so it is also the course
+         *     list (SCRUM-19 R3).
          *     A course matches when it matches `q` and `dept`, and at least one of
          *     its sections matches `day` and `time` together. Each card lists only
          *     the sections that match, or every section when neither `day` nor
          *     `time` is set. Results come in a stable order, so paging with `offset`
          *     never skips or repeats a course; the ranking belongs to SCRUM-21.
+         *
+         *     Who sees which courses (SCRUM-21 R14, R15):
+         *     - A signed-in student whose programme is known gets only the courses
+         *       open to that programme or open to every programme. `total` counts
+         *       only those courses.
+         *     - Everyone else gets every matching course: a student whose programme
+         *       is not known, an instructor, an admin, and a visitor with no session.
+         *
+         *     The session is optional. A missing, expired, unknown or ended session
+         *     counts as no session: the caller gets every matching course, never a
+         *     401. The response never contains a user id or a programme.
          */
         get: operations["searchCourses"];
         put?: never;
@@ -386,7 +398,11 @@ export interface components {
         };
         SearchResponse: {
             items: components["schemas"]["CourseCard"][];
-            /** @description How many courses match in all pages together. The UI counts pages from it. */
+            /**
+             * @description How many courses match in all pages together, counting only the
+             *     courses the caller can see (see GET /courses/search). The UI counts
+             *     pages from it.
+             */
             total: number;
             /** @description The limit used for this page. */
             limit: number;

@@ -78,6 +78,14 @@ def test_every_sprint1_operation_is_specified(spec: dict[str, Any]) -> None:
     assert not missing, f"Sprint 1 operations missing from the contract: {missing}"
 
 
+def test_course_search_session_is_optional(spec: dict[str, Any]) -> None:
+    """SCRUM-21 R14, R15: search works with or without a session, never 401."""
+    operation = spec["paths"]["/courses/search"]["get"]
+    assert operation["x-roles"] == ["public"]
+    assert operation["security"] == [{}, {"sessionCookie": []}]
+    assert "401" not in operation["responses"]
+
+
 def test_every_app_route_is_in_contract(spec: dict[str, Any]) -> None:
     specified = {(method, path) for method, path, _ in operations(spec)}
     unspecified = []
