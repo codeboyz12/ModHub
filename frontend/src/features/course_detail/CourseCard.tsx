@@ -15,12 +15,16 @@ export interface CourseCardProps {
 
 export function CourseCard({ course, favoriteSlot }: CourseCardProps) {
   const title = course.name_en || course.name_th
-  const instructorName = course.sections[0]?.instructor_name ?? null
+  const firstSection = course.sections[0]
+  const instructorName = firstSection?.instructor_name ?? null
   const instructorText = instructorName
     ? `สอนโดย ${instructorName}`
     : 'ยังไม่ระบุผู้สอน'
-  const meta = `${instructorText} · ${course.credits} หน่วยกิต`
-  const schedule = formatSectionSummary(course.sections)
+  const schedule = firstSection
+    ? formatSectionSummary([firstSection])
+    : formatSectionSummary([])
+  const extraSections =
+    course.sections.length > 1 ? course.sections.length - 1 : 0
   const rating =
     course.average_rating === null
       ? 'ยังไม่มีรีวิว'
@@ -36,7 +40,11 @@ export function CourseCard({ course, favoriteSlot }: CourseCardProps) {
         <div className={styles.info}>
           <h3 className={styles.code}>{course.code}</h3>
           <p className={styles.title}>{title}</p>
-          <p className={styles.meta}>{meta}</p>
+          <p className={styles.meta}>
+            {instructorText}
+            {' · '}
+            <span className={styles.nowrap}>{`${course.credits} หน่วยกิต`}</span>
+          </p>
         </div>
         <div className={styles.details}>
           <div className={styles.detailRow}>
@@ -47,7 +55,17 @@ export function CourseCard({ course, favoriteSlot }: CourseCardProps) {
               width={20}
               height={20}
             />
-            <span>{schedule}</span>
+            <span>
+              {schedule}
+              {extraSections > 0 && (
+                <>
+                  {' '}
+                  <span className={styles.nowrap}>
+                    {`(+อีก ${extraSections} กลุ่ม)`}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
           <div className={styles.detailRow}>
             <img

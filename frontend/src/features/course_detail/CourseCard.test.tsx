@@ -66,7 +66,13 @@ describe('CourseCard', () => {
     expect(screen.getByRole('heading', { name: 'MTH335' })).toBeInTheDocument()
     expect(screen.getByText('Applied Statistics')).toBeInTheDocument()
     expect(screen.queryByText('สถิติประยุกต์')).not.toBeInTheDocument()
-    expect(screen.getByText('สอนโดย สมชาย ตัวอย่าง · 3 หน่วยกิต')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.textContent === 'สอนโดย สมชาย ตัวอย่าง · 3 หน่วยกิต',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('จันทร์ 09:00–12:00 · Sec 1')).toBeInTheDocument()
     expect(screen.getByText('4.5 (12 รีวิว)')).toBeInTheDocument()
   })
@@ -91,7 +97,13 @@ describe('CourseCard', () => {
     })
 
     expect(screen.getByText('สถิติประยุกต์')).toBeInTheDocument()
-    expect(screen.getByText('ยังไม่ระบุผู้สอน · 3 หน่วยกิต')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.textContent === 'ยังไม่ระบุผู้สอน · 3 หน่วยกิต',
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText('ยังไม่ระบุเวลาเรียน')).toBeInTheDocument()
   })
 
@@ -106,7 +118,13 @@ describe('CourseCard', () => {
       ],
     })
 
-    expect(screen.getByText('ยังไม่ระบุผู้สอน · 3 หน่วยกิต')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'P' &&
+          el.textContent === 'ยังไม่ระบุผู้สอน · 3 หน่วยกิต',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('shows the first section and remaining count when there are multiple sections (R9)', async () => {
@@ -134,8 +152,13 @@ describe('CourseCard', () => {
     })
 
     expect(
-      screen.getByText('จันทร์ 09:00–12:00 · Sec 1 (+อีก 2 กลุ่ม)'),
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'SPAN' &&
+          el.textContent === 'จันทร์ 09:00–12:00 · Sec 1 (+อีก 2 กลุ่ม)',
+      ),
     ).toBeInTheDocument()
+    expect(screen.getByText('(+อีก 2 กลุ่ม)')).toBeInTheDocument()
   })
 
   it('renders an empty favorite slot by default and keeps custom slot content outside the link (R9)', async () => {

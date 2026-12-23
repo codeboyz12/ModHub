@@ -3,7 +3,7 @@
   width: 100%;
   border-radius: 20px;
   background: var(--color-white, #ffffff);
-  box-shadow: 0 8px 12px rgba(5, 21, 64, 0.14);
+  box-shadow: 0 8px 24px rgba(5, 21, 64, 0.14);
   font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
 }
 
@@ -72,6 +72,10 @@
 .icon {
   display: block;
   flex-shrink: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
 }
 
 .favoriteSlot {
