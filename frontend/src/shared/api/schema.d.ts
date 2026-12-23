@@ -362,7 +362,7 @@ export interface components {
              * @description The id for GET /courses/{course_id}.
              */
             course_id: number;
-            /** @example GEN111 */
+            /** @example CSS335 */
             code: string;
             name_th: string;
             /** @description English name, null when the registrar has none. */
@@ -396,8 +396,7 @@ export interface components {
         DepartmentList: {
             /**
              * @example [
-             *       "GEN",
-             *       "LNG"
+             *       "MTH"
              *     ]
              */
             items: string[];
