@@ -1,13 +1,14 @@
 # Design: SCRUM-16 Mock login, session and role guard
 
-Status: draft for Gate 2. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `specs/SCRUM-14/design.md` §3 to §6.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `specs/SCRUM-14/design.md` §3 to §6.
 
-Questions still open at Gate 1, and what this draft assumes (the suggested default of each):
+Answers this design is built on (2026-12-23):
 
-| Question | Assumed here | If the answer differs, change |
+| Question | Answer | Task |
 |---|---|---|
 | Q2 session lifetime | (a) 8 hours, no renewal | T3 |
 | Q3 admin in S1 | (a) seed the account only, no admin endpoint | T2, T5 |
+| SCRUM-19 Q9 | (a) a programme per student | T1, T2, T3 |
 
 ## 1. Approach
 
@@ -25,17 +26,17 @@ The backend owns sign-in. The UI only links to `GET /auth/login`, and the backen
 | `app/auth/service.py`, `repository.py` | Seed accounts (T2); create, read and end a session (T3); mock sign-in and account list (T4) | T2, T3, T4 |
 | `app/seed.py` | `uv run python -m app.seed`: seeds the test accounts. SCRUM-19/T5 adds the courses. Refuses to run when `APP_ENV=production` | T2 |
 | `app/auth/api.py` | `/auth/me`, `/auth/logout` (T3); `/auth/login`, `/auth/mock/*` (T4) | T3, T4 |
-| `app/auth/dependencies.py` | `get_current_user` (T3), `require_role(role)` (T5) | T3, T5 |
-| `app/auth/__init__.py` | Public surface: `router`, `get_current_user`, `require_role`, `User`, the seed function | T1 to T5 |
+| `app/auth/dependencies.py` | `get_current_user` and `get_optional_user` (T3), `require_role(role)` (T5). `get_optional_user` returns nothing instead of 401 when no valid session exists; public endpoints use it | T3, T5 |
+| `app/auth/__init__.py` | Public surface: `router`, `get_current_user`, `get_optional_user`, `require_role`, `User`, the seed function | T1 to T5 |
 | `app/shared/config.py` | `AUTH_PROVIDER` (`mock` default, or `sso`), `SSO_LOGIN_URL` (required when the provider is `sso`) | T4 |
 | `app/instructor/` (`__init__`, `api`) | `GET /instructor/ping`. No service or repository: it has no logic and no data | T5 |
 
 ### Frontend (`frontend/`)
 | File | Change | Task |
 |---|---|---|
-| `src/features/auth/MockLoginPage.tsx`, `useMockAccounts.ts`, `useMockLogin.ts` | Account picker on `/login/mock` | T6 |
+| `src/features/auth/MockLoginPage.tsx`, `useMockAccounts.ts`, `useMockLogin.ts` | Account picker on `/login/mock`. Signing in clears the query cache, because search results depend on the user | T6 |
 | `src/app/router.tsx` | Route `/login/mock` with the `redirect_to` search parameter | T6 |
-| `src/features/auth/LogoutButton.tsx`, `useLogout.ts` | Logout button | T7 |
+| `src/features/auth/LogoutButton.tsx`, `useLogout.ts` | Logout button. Signing out clears the query cache too | T7 |
 | `src/app/AppShell.tsx` | Show the logout button next to the user's name | T7 |
 | `src/mocks/` | Handlers for `/auth/mock/accounts`, `/auth/mock/login`, `/auth/logout` | T6, T7 |
 
@@ -64,7 +65,7 @@ Provider switch (R9): with `AUTH_PROVIDER=sso`, `/auth/login` redirects to `SSO_
 
 **Ask first: schema change.** One migration, owned by T1.
 
-- `users`: as in `docs/erd.md`.
+- `users`: as in `docs/erd.md`, plus `programme` text, null. It is a programme code with mock data. Null for instructors, admins and students whose programme is not known.
 - `auth_sessions` is **new and not in the ERD**. The contract promises an opaque session id and R8 needs a session that stops working after logout, so the server must store it.
 
 | Column | Type | Rules |
@@ -76,7 +77,7 @@ Provider switch (R9): with `AUTH_PROVIDER=sso`, `/auth/login` redirects to `SSO_
 
 Expired rows are ignored when read and deleted at the user's next sign-in. No cleanup job in Sprint 1.
 
-Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented names. Seeding twice changes nothing.
+Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented names. The two students have different programmes, so the filter of SCRUM-21/T12 can be shown. Seeding twice changes nothing.
 
 ## 5. Errors
 
@@ -94,6 +95,7 @@ Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented na
 
 - Cookie `modhub_session`: `HttpOnly; Secure; SameSite=Lax; Path=/`. The value comes from `secrets.token_urlsafe(32)`.
 - `external_id`, the cookie value and its hash are never logged. `external_id` is returned only as `account_id` by `/auth/mock/accounts`, where it names a test account.
+- `programme` is used inside the backend only. `/auth/me` does not return it, and it is not logged.
 - The role is read from the database on every request, never from the browser.
 - The UI checks `redirect_to` again before it navigates, with the same rule as the contract.
 - A guarded router gets `require_role` at router level, so no endpoint in it can forget the check.
@@ -113,6 +115,7 @@ Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented na
 | R12 | same file, `::test_instructor_is_denied_on_admin_router` (a router built inside the test, because S1 has no admin endpoint) | integration | T5 |
 | R13 | `frontend/src/features/auth/MockLoginPage.test.tsx` (lists accounts, signs in, goes to `redirect_to`, rejects an outside URL) | component | T6 |
 | R14 | `frontend/src/features/auth/LogoutButton.test.tsx` (ends the session, shows the sign-in link again) | component | T7 |
+| R15 | `test_models.py::test_programme_may_be_null`, `test_seed.py::test_students_have_different_programmes`, `test_session.py::test_me_does_not_return_the_programme` | integration | T1, T2, T3 |
 
 Acceptance tests in `tests/acceptance/SCRUM-16/` belong to the tester.
 
@@ -124,7 +127,6 @@ Acceptance tests in `tests/acceptance/SCRUM-16/` belong to the tester.
 
 ## 9. Risks and open items
 
-- **`auth_sessions` needs approval** by the backend owner before T1 starts, together with the ERD change.
-- **`external_id` rule needs approval.** `docs/erd.md` and SCRUM-14 design §6 say it is never returned, but the approved contract returns `account_id` from `/auth/mock/accounts`, and that value is the `external_id` of a test account. Proposed exception: only while the provider is mock, where every account is invented. T4 writes it into `docs/erd.md`.
+- **`auth_sessions` and `users.programme` are not in the ERD yet.** T1 adds both. The migration is still an Ask first item for the backend owner.
+- **`external_id` exception (accepted 2026-12-23).** `docs/erd.md` and SCRUM-14 design §6 say it is never returned, but the approved contract returns `account_id` from `/auth/mock/accounts`, and that value is the `external_id` of a test account. The exception: only while the provider is mock, where every account is invented. T4 writes it into `docs/erd.md`.
 - **`Secure` cookie on `http://localhost`:** Chrome and Firefox accept it, Safari may not. Try it in T4. Do not remove `Secure`.
-- **SCRUM-19 Q9** may add the student's programme to `users`. That would be a new migration, added as a task at the end.

@@ -1,10 +1,10 @@
 # Design: SCRUM-25 Wishlist table
 
-Status: draft for Gate 2. Inputs: `requirements.md`, `docs/erd.md`.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/erd.md`.
 
-Questions still open at Gate 1, and what this draft assumes (all in T1):
+Answers this design is built on (2026-12-23):
 
-| Question | Assumed here |
+| Question | Answer |
 |---|---|
 | Q1 on delete | (b) cascade for the student, restrict for the course |
 | Q2 indexes | `course_id` only. The primary key starts with `student_id`, so it already serves lookups by student. This is option (b) without a duplicate index, and matches the ERD |

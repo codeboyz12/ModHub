@@ -1,16 +1,16 @@
 # Design: SCRUM-19 Course data, import, course card and detail page
 
-Status: draft for Gate 2. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/SCRUM-14/design.md` §3 and §4.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/SCRUM-14/design.md` §3 and §4.
 
-Questions still open at Gate 1, and what this draft assumes (the suggested default of each):
+Answers this design is built on (2026-12-23):
 
-| Question | Assumed here | If the answer differs, change |
+| Question | Answer | Task |
 |---|---|---|
 | Q1 registrar source | (c) CSV only in S1. **R6 is not delivered in S1**, see §9 | T3, T4 |
 | Q2 seed size | (b) 30 courses with 2 sections each, 10 instructors, 10 students | T5 |
 | Q5 instructor | (a) foreign key to `users` | T1, T4 |
 | Q7 promo and review areas | (a) an empty-state message in each | T7 |
-| **Q9 which courses a student sees** | **Not designed.** Every course is visible to everyone, as the approved contract says. **This does not yet meet the team decision of 2026-12-23** (`docs/architecture.md` §1: a student sees the courses they can register for) | New tasks at the end, see §9 |
+| Q9 which courses a student sees | (a) a programme per student and open programmes per course, mock data. The list is filtered for a signed-in student, visitors see every course | T1, T3, T4, T5, SCRUM-21/T11, SCRUM-21/T12 |
 
 ## 1. Approach
 
@@ -21,7 +21,8 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 ### Backend (`backend/`)
 | File | Change | Task |
 |---|---|---|
-| `app/courses/models.py`, `migrations/versions/` | `Course`, `Section` and their revision | T1 |
+| `app/courses/models.py`, `migrations/versions/` | `Course`, `Section`, `CourseProgramme` and their revision | T1 |
+| `docs/adr/0005-course-visibility.md`, `docs/architecture.md` §7 | Record the answer of Q9 | T1 |
 | `app/courses/schemas.py` | `Section`, `CourseCard`, `CourseDetail` as in the contract. Search imports the card through `app.courses` | T2 |
 | `app/courses/api.py`, `service.py`, `repository.py` | `GET /courses/{course_id}` | T2 |
 | `app/shared/thai_text.py` | `normalize(text)`: Unicode NFC, `ํา` to `ำ`, no zero-width characters, single spaces. Import uses it now, search in SCRUM-21/T3 | T3 |
@@ -60,15 +61,23 @@ In Sprint 1 `average_rating` is always `null` and `review_count` is 0, because n
 ### CSV format
 UTF-8 with or without BOM, one row per section. Course columns repeat on each of its rows.
 
-`code, name_th, name_en, detail, department, credits, section_no, instructor_id, day_of_week, start_time, end_time`
+`code, name_th, name_en, detail, department, credits, programmes, section_no, instructor_id, day_of_week, start_time, end_time`
 
-- `name_en`, `detail` and `instructor_id` may be empty; the header must still have them.
+- `name_en`, `detail`, `programmes` and `instructor_id` may be empty; the header must still have them.
+- `programmes` lists the codes the course is open to, separated by `;`. Empty means every programme. An import replaces the list of the course.
 - `instructor_id` is the login id of an instructor (`users.external_id`).
 - `day_of_week` is 1 to 7 and times are `HH:MM`, as in the contract.
 
 ## 4. Data
 
-**Ask first: schema change.** T1 adds `courses` and `sections` exactly as in `docs/erd.md`, and turns `instructor_id` from proposed to decided.
+**Ask first: schema change.** T1 adds `courses` and `sections` as in `docs/erd.md`, and turns `instructor_id` from proposed to decided. It also adds a new table to the ERD:
+
+| `course_programmes` column | Type | Rules |
+|---|---|---|
+| `course_id` | bigint | PK part, FK `courses`, on delete cascade |
+| `programme` | text | PK part. The same codes as `users.programme` |
+
+A course without a row is open to every programme (R14).
 
 Import rules:
 - A course is matched by `code`, a section by `code` and `section_no`.
@@ -111,6 +120,7 @@ Row numbers count from the header as row 1, as a spreadsheet shows them. The mes
 | R11, R12 | `frontend/src/features/course_detail/CourseDetailPage.test.tsx` (info, sections, both empty areas, loading, not found) | component | T7 |
 | R12 | `SearchResults.test.tsx` "loading" | component | SCRUM-21/T9 |
 | R13 | `backend/tests/test_seed.py` (30 courses of `MTH`, 60 sections, second run changes nothing) | integration | T5 |
+| R14 | `test_models.py::test_course_programmes`, `test_csv_source.py::test_reads_programmes`, `test_import.py::test_import_replaces_programmes` | integration | T1, T3, T4 |
 
 Acceptance tests in `tests/acceptance/SCRUM-19/` belong to the tester.
 
@@ -122,8 +132,9 @@ Acceptance tests in `tests/acceptance/SCRUM-19/` belong to the tester.
 
 ## 9. Risks and open items
 
-- **Q9 must be answered by the Product Owner.** Option (a) needs a programme per student, a list of open programmes per course, a contract change and a change to search. None of T1 to T7 has to be undone: the work is added as new tasks at the end of `tasks.md`.
-- **R6 (registrar API) is not built in Sprint 1.** The Product Owner must accept this at Gate 1, or R6 moves to a later story.
+- **Only the list is filtered (Q9).** `GET /courses/{course_id}` stays public and opens any course, because a visitor can see it anyway.
+- **The programme codes are mock data.** The registrar has not confirmed that it can provide them.
+- **R6 (registrar API) is not built in Sprint 1** (Q1). It needs a later story.
 - **Instructors in registrar data** probably come as names, not login ids. SCRUM-20 links them. Until then such rows need an empty `instructor_id`.
 - **A section meets once a week.** Check with the first real file (SCRUM-14 design §9).
 - **T3 is parsing only**, so it can start before the tables exist.

@@ -1,16 +1,16 @@
 # Design: SCRUM-21 Keyword search and filters
 
-Status: draft for Gate 2. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/SCRUM-14/design.md` §3 and §4.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/SCRUM-14/design.md` §3 and §4.
 
-Questions still open at Gate 1, and what this draft assumes (the suggested default of each):
+Answers this design is built on (2026-12-23):
 
-| Question | Assumed here | If the answer differs, change |
+| Question | Answer | Task |
 |---|---|---|
 | Q2 match scope | (a) code, Thai and English name, instructor name. Not the description | T3 |
 | Q6 response time | (a) 300 ms p95 on the seeded data | T6 |
 | Q7 ranking | (a) exact code, then prefix, then substring, then instructor name | T3 |
 
-SCRUM-19 Q9 (which courses a student sees) is not designed here. It would add one more condition to the query of T2.
+SCRUM-19 Q9 is answered (a): a signed-in student sees only the courses open to their programme. T11 puts this in the contract and T12 adds it to the query.
 
 ## 1. Approach
 
@@ -27,6 +27,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 | `app/search/service.py`, `api.py`, `__init__.py` | The endpoint, the 501 of `mode=semantic`, cards from the `app.courses` schemas | T4 |
 | `app/main.py` | Mount the search router before the courses router (SCRUM-19 design §3) | T4 |
 | `app/courses/` | `GET /courses/departments`, registered before `/courses/{course_id}` | T5 |
+| `app/search/api.py`, `service.py`, `repository.py` | Pass the programme of `get_optional_user` (SCRUM-16/T3) to the query | T12 |
 | `migrations/versions/` | Search indexes | T6 |
 | `docs/adr/` | Decision record of the embedding model | T10 |
 
@@ -48,7 +49,17 @@ The Figma file covers every sprint. Its layout, colours and type are the guide; 
 
 ## 3. Contract
 
-No change. SCRUM-14/T2 describes `GET /courses/search` and `GET /courses/departments`.
+SCRUM-14/T2 describes `GET /courses/search` and `GET /courses/departments`. Parameters and schemas do not change.
+
+**T11 changes `docs/api/openapi.yaml` (contract task):** the description of `GET /courses/search` says that a signed-in student gets only the courses open to their programme, `total` included, and `security` becomes optional (no session, or `sessionCookie`). It also runs `npm run gen:api`.
+
+Who sees what (R14, R15):
+
+| Caller | Courses |
+|---|---|
+| Student with a programme | Open to that programme, or open to all |
+| Student without a programme, instructor, admin, visitor | Every course |
+| Expired or unknown session | The same as a visitor, never 401 |
 
 Matching rules:
 - `day` and `time` must hold for the same section. A card lists only the sections that match.
@@ -79,7 +90,7 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 
 ## 6. Security and privacy
 
-- The endpoints are public and return no user id.
+- The endpoints are public and return no user id and no programme.
 - `q` may contain a person's name: it is never logged (SCRUM-14 design §6).
 - `q` always reaches SQL as a bound parameter.
 
@@ -99,6 +110,8 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 | R8, R9, R10, R11 | `backend/tests/search/test_params.py` | unit | T1 |
 | R8 to R12 | `test_search_api.py` (400 names the parameter, semantic is 501) | integration | T4 |
 | R13 | `backend/tests/search/test_performance.py` (indexes exist, p95 of 100 searches under 300 ms on the seeded data) | integration | T6 |
+| R14, R15 | `backend/tests/search/test_visibility.py` (one test per row of the table in §3, `total` included) | integration | T12 |
+| R14 | `backend/tests/contract/test_openapi.py` stays green after the change | unit | T11 |
 
 AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to the tester.
 
@@ -111,7 +124,8 @@ AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to
 ## 9. Risks and open items
 
 - **The 300 ms test may be unstable on a CI runner.** If it is, report it. Do not loosen it.
-- **Differs from the architecture:** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. If Gate 2 accepts §8 item 1, T3 updates both sections. If not, T3 adds PyThaiNLP (Ask first).
+- **Differs from the architecture (accepted 2026-12-23):** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. T3 updates both sections.
+- **`GET /courses/departments` is not filtered by programme.** With one department in the pilot this changes nothing.
 - **The three time ranges of §3 come from the Figma file.** No requirement names them: confirm with the Product Owner, also that a section crossing two ranges, such as 11:00-14:00, is found only without the time filter.
 - **T10 may need new Python packages.** Run the spike outside `backend/pyproject.toml`; only the ADR is merged. Adding the chosen package belongs to SCRUM-22 (Ask first).
 - **T8 and T9 both edit `SearchPage.tsx`.** T7 creates it with a place for each, so the conflicts stay small.

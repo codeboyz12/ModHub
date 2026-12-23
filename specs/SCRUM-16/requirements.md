@@ -31,6 +31,7 @@ Parent epic: SCRUM-5 Auth & Roles
 | R12 | WHILE a user has role `instructor`, THE SYSTEM SHALL permit access to endpoints marked instructor-only and continue to deny endpoints marked admin-only. | AC3, AUTH-04 |
 | R13 | THE SYSTEM SHALL render a login entry point in the UI that submits credentials to the mock-login endpoint today and will redirect to KMUTT SSO without UI changes when the provider is switched. | AUTH-01 |
 | R14 | WHEN an authenticated user clicks the logout button in the UI, THE SYSTEM SHALL end the session and return the user to the login entry point. | AUTH-01, AUTH-02 |
+| R15 | THE SYSTEM SHALL store the programme of a student when it is known, and never return it in a response. | SCRUM-19 Q9 |
 
 ## Open questions
 ### Q1 Session mechanism
@@ -45,12 +46,14 @@ Gap: No lifetime, idle timeout, or refresh strategy is specified.
 Options: (a) 8 h absolute, no refresh; (b) 24 h absolute with sliding renewal on request; (c) short access + refresh token.
 Suggested default: (a), simplest and enough for a PoC.
 Blocks: R3, R7.
+**Answer (2026-12-23):** (a) 8 hours, no renewal.
 
 ### Q3 Admin role scope in S1
 Gap: AUTH-07 seeds admin, but no admin endpoint exists in S1.
 Options: (a) seed the account only, no admin-guarded endpoint in S1; (b) add one placeholder admin endpoint to prove the guard; (c) drop admin from S1 entirely.
 Suggested default: (a), minimal but keeps the contract ready.
 Blocks: R2, R12 (admin branch).
+**Answer (2026-12-23):** (a) seed the account only, no admin endpoint in S1.
 
 ### Q4 Test-account credentials
 Gap: AUTH-07 does not state how the test accounts authenticate (any password, fixed password, no password).

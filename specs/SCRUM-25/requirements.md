@@ -24,24 +24,28 @@ Gap: WISH-10 does not name the ON DELETE rule for either FK.
 Options: (a) `ON DELETE CASCADE` for both `student_id` and `course_id`; (b) `CASCADE` for student, `RESTRICT` for course (protect catalogue integrity until a formal course-delete flow exists); (c) `SET NULL` on both and allow orphans.
 Suggested default: (b), lets a student's rows disappear with them while blocking accidental course deletes before SCRUM-33's instructor delete flow is agreed.
 Blocks: R5, R6.
+**Answer (2026-12-23):** (b) cascade for the student, restrict for the course.
 
 ### Q2 Does an index on `(student_id)` or `(course_id)` land in S1?
 Gap: SCRUM-35 (S2) will count wishlist per course and SCRUM-26 (S2) will read a student's wishlist, but WISH-10 does not call out supporting indexes.
 Options: (a) only the primary key / unique pair, add single-column indexes when the reading feature arrives; (b) add indexes on `student_id` and `course_id` now; (c) add only `course_id` now (anticipating the count aggregation).
 Suggested default: (b), cheap at this data size and avoids a second migration before SCRUM-26 lands.
 Blocks: none in S1 directly; informs the migration shape.
+**Answer (2026-12-23):** (b) both lookups are indexed: `student_id` by the primary key, `course_id` by its own index.
 
 ### Q3 Primary key
 Gap: AC1 lists columns but does not name the PK.
 Options: (a) composite PK (`student_id`, `course_id`); (b) surrogate `wishlist_id` with a unique constraint on the pair; (c) no PK, rely on the unique pair only.
 Suggested default: (a), matches the uniqueness rule naturally.
 Blocks: R2.
+**Answer (2026-12-23):** (a) the pair (`student_id`, `course_id`).
 
 ### Q4 Timestamp timezone and precision
 Gap: `created_at` is unspecified.
 Options: (a) `timestamptz` storing UTC; (b) `timestamp` storing Asia/Bangkok local; (c) epoch integer.
 Suggested default: (a), avoids ambiguity when the analytics in SCRUM-35 start grouping by day.
 Blocks: R1.
+**Answer (2026-12-23):** (a) `timestamptz`, stored in UTC.
 
 ## Dependencies
 - SCRUM-14: migrations and ERD (FND-01, FND-03).

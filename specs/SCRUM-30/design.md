@@ -1,10 +1,10 @@
 # Design: SCRUM-30 Review table with a hidden student id
 
-Status: draft for Gate 2. Inputs: `requirements.md`, `docs/erd.md`.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/erd.md`.
 
-Questions still open at Gate 1, and what this draft assumes (the suggested default of each):
+Answers this design is built on (2026-12-23):
 
-| Question | Assumed here | Task |
+| Question | Answer | Task |
 |---|---|---|
 | Q1 rating | (a) whole number 1 to 5 | T1 |
 | Q2 repeat reviews | (a) one per student and course, a later write replaces it | T1 |
