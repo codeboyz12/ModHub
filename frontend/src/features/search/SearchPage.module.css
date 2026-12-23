@@ -1,0 +1,21 @@
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  color: #171717;
+  font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.title {
+  margin: 0 0 16px;
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.subtitle {
+  margin: 24px 0 8px;
+  font-size: 18px;
+  line-height: 28px;
+}
