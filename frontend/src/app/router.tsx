@@ -1,0 +1,82 @@
+import {
+  Outlet,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+  type RouterHistory,
+} from '@tanstack/react-router'
+
+const rootRoute = createRootRoute({
+  component: () => <Outlet />,
+})
+
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/search' })
+  },
+})
+
+const searchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/search',
+  component: () => <main>ค้นหาวิชา</main>,
+})
+
+const courseDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/courses/$courseId',
+  component: function CourseDetailPlaceholder() {
+    const { courseId } = courseDetailRoute.useParams()
+    return <main>รายละเอียดวิชา {courseId}</main>
+  },
+})
+
+const wishlistRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/wishlist',
+  component: () => <main>รายการที่สนใจ</main>,
+})
+
+const timetableRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/timetable',
+  component: () => <main>ตารางเรียน</main>,
+})
+
+const instructorCoursesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/instructor/courses',
+  component: () => <main>วิชาที่สอน</main>,
+})
+
+const instructorFeedbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/instructor/feedback',
+  component: () => <main>ผลตอบรับ</main>,
+})
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  searchRoute,
+  courseDetailRoute,
+  wishlistRoute,
+  timetableRoute,
+  instructorCoursesRoute,
+  instructorFeedbackRoute,
+])
+
+export function createAppRouter(history?: RouterHistory) {
+  return createRouter({ routeTree, history })
+}
+
+export const router = createAppRouter()
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
+

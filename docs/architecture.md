@@ -54,7 +54,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 | Instructor studio | `instructor_studio` | Add and edit courses, post promotions, view feedback |
 
 ### 3.3 Backend API
-- FastAPI (Python), SQLAlchemy, Alembic migrations.
+- FastAPI on Python 3.12, SQLAlchemy 2 (sync) with psycopg 3, Alembic migrations. Why: `docs/adr/0001-application-stack.md`.
 - The API contract is `docs/api/openapi.yaml`. Frontend and backend both follow it.
 - Endpoints, grouped as in the diagram (all reached through `/api`):
 
