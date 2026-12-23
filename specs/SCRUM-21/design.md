@@ -36,7 +36,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 |---|---|---|
 | `src/app/router.tsx` | `/search` shows the page and checks its URL parameters | T7 |
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
-| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, one choice each, as chips like the Figma file | T8 |
+| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, one choice each, as chips on their own screen like the Figma file. "บันทึก" applies the choices, the back arrow drops them | T8 |
 | `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
 
@@ -101,7 +101,7 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 | R1 | `backend/tests/search/test_search_api.py::test_accepts_every_parameter`, `::test_no_parameters_lists_every_course` | integration | T4 |
 | R2 | `backend/tests/search/test_keyword.py` (code, Thai name, English name in any case, instructor, wildcard characters, ranking) | integration | T3 |
 | R3 | `backend/tests/search/test_filters.py` (each filter, day and time on one section, stable paging, total) | integration | T2 |
-| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL) | component | T8 |
+| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL on save) | component | T8 |
 | R3 | `backend/tests/courses/test_departments.py` (only departments with a course, sorted) | integration | T5 |
 | R4 | `test_keyword.py::test_keyword_and_filters_together` | integration | T3 |
 | R5 | `test_search_api.py::test_items_match_course_card` | integration | T4 |

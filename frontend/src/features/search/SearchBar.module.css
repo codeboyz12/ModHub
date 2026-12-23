@@ -48,15 +48,14 @@
   cursor: pointer;
 }
 
-/* Darker than the brand orange #ff641d, which is too light for small text on white. */
 .clear {
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid #ff641d;
   border-radius: 90px;
   background: #ffffff;
-  color: #cc4a10;
+  color: #6b6b6b;
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
   cursor: pointer;
 }

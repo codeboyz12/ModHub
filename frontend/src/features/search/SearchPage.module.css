@@ -8,14 +8,19 @@
   line-height: 24px;
 }
 
+/* The design has no visible title; screen readers still need one. */
 .title {
-  margin: 0 0 16px;
-  font-size: 24px;
-  line-height: 32px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .subtitle {
-  margin: 24px 0 8px;
+  margin: 16px 0 8px;
   font-size: 18px;
   line-height: 28px;
 }
@@ -23,6 +28,7 @@
 .controls {
   display: flex;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
 .controls > form {
@@ -39,7 +45,7 @@
   padding: 0;
   border: 0;
   border-radius: 90px;
-  background: #cc4a10;
+  background: #ff641d;
   color: #ffffff;
   cursor: pointer;
 }

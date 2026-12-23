@@ -42,7 +42,7 @@ export function SearchBar({ q, onSearch }: SearchBarProps) {
           defaultValue={q}
           maxLength={MAX_LENGTH}
           aria-label="คำค้นหา"
-          placeholder="รหัสวิชา ชื่อวิชา หรือชื่ออาจารย์"
+          placeholder="ค้นหา"
         />
         <button type="submit" className={styles.submit} aria-label="ค้นหา">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

@@ -16,22 +16,35 @@ async function openFilters(path: string) {
 describe('SearchFilters', () => {
   it.each([
     ['MTH', { dept: 'MTH' }],
-    ['จันทร์', { day: 1 }],
-    ['บ่าย 12:30-16:30', { time: '12:30-16:30' }],
-    ['เย็น 16:30 เป็นต้นไป', { time: '16:30-23:59' }],
-  ])('puts the choice %s in the URL', async (name, search) => {
+    ['Mon', { day: 1 }],
+    ['Afternoon (12:30 - 16:30)', { time: '12:30-16:30' }],
+    ['Evening class (16:30 onward)', { time: '16:30-23:59' }],
+  ])('puts the choice %s in the URL on save', async (name, search) => {
     const router = await openFilters('/search')
     click(name)
-    await waitFor(() => expect(router.state.location.search).toEqual(search))
     expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    expect(router.state.location.search).toEqual({})
+    click('บันทึก')
+    await waitFor(() => expect(router.state.location.search).toEqual(search))
+    expect(screen.getByRole('button', { name: `เอาตัวกรอง ${name} ออก` })).toBeInTheDocument()
+  })
+
+  it('drops the choices when going back', async () => {
+    const router = await openFilters('/search?day=1')
+    click('Tue')
+    click('กลับ')
+    expect(router.state.location.search).toEqual({ day: 1 })
+    expect(screen.getByRole('button', { name: 'เอาตัวกรอง Mon ออก' })).toBeInTheDocument()
   })
 
   it('keeps one choice per filter and removes it on a second click', async () => {
-    const router = await openFilters('/search?day=1')
-    click('อังคาร')
-    await waitFor(() => expect(router.state.location.search).toEqual({ day: 2 }))
-    click('อังคาร')
-    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    await openFilters('/search?day=1')
+    const chip = (name: string) => screen.getByRole('button', { name })
+    click('Tue')
+    expect(chip('Tue')).toHaveAttribute('aria-pressed', 'true')
+    expect(chip('Mon')).toHaveAttribute('aria-pressed', 'false')
+    click('Tue')
+    expect(chip('Tue')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('sends the keyword and every filter together', async () => {
@@ -50,7 +63,7 @@ describe('SearchFilters', () => {
 
   it('removes one filter, then all of them, and keeps the keyword', async () => {
     const router = await renderApp('/search?q=graph&dept=MTH&day=2&time=08:30-12:30')
-    click('เอาตัวกรอง อังคาร ออก')
+    click('เอาตัวกรอง Tue ออก')
     await waitFor(() =>
       expect(router.state.location.search).toEqual({
         q: 'graph',
@@ -58,7 +71,9 @@ describe('SearchFilters', () => {
         time: '08:30-12:30',
       }),
     )
+    click('ตัวกรอง')
     click('ล้างทั้งหมด')
+    click('บันทึก')
     await waitFor(() => expect(router.state.location.search).toEqual({ q: 'graph' }))
     expect(screen.queryByRole('group', { name: 'ตัวกรองที่เลือก' })).not.toBeInTheDocument()
   })

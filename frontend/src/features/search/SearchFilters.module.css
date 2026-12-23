@@ -1,54 +1,38 @@
-.panel {
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px solid #d9dde5;
-  border-radius: 20px;
+.screen {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  color: #171717;
+  font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 24px;
 }
 
-.group {
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-}
-
-.group:last-child {
-  margin-bottom: 0;
-}
-
-.legend {
-  padding: 0 0 8px;
-  font-weight: 600;
-}
-
-.chips,
-.selected {
+.header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-bottom: 24px;
 }
 
-.selected {
-  margin-top: 16px;
-}
-
-.chip,
-.tag {
-  min-height: 44px;
-  padding: 0 16px;
+.back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 90px;
-  background: #f2f2f2;
-  color: #171717;
-  font: inherit;
+  background: transparent;
+  color: inherit;
   cursor: pointer;
 }
 
-/* Darker than the brand orange #ff641d, which is too light behind white text. */
-.chip[aria-pressed='true'],
-.tag {
-  background: #cc4a10;
-  color: #ffffff;
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
 }
 
 .link {
@@ -56,15 +40,86 @@
   padding: 0 8px;
   border: 0;
   background: transparent;
-  color: #cc4a10;
+  color: #ff641d;
   font: inherit;
-  text-decoration: underline;
   cursor: pointer;
 }
 
-.chip:focus-visible,
-.tag:focus-visible,
-.link:focus-visible {
+.group {
+  margin: 0 0 16px;
+  padding: 0 8px;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The button is 44px high to be easy to tap; only the pill inside is painted. */
+.chip,
+.tag {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill {
+  display: block;
+  padding: 2px 16px;
+  border-radius: 90px;
+  background: #f2f2f2;
+  color: #6b6b6b;
+  font-size: 13px;
+}
+
+.tag .pill,
+.chip[aria-pressed='true'] .pill {
+  background: #ff641d;
+  color: #ffffff;
+}
+
+.save {
+  display: block;
+  width: 100%;
+  max-width: 264px;
+  min-height: 56px;
+  margin: 24px auto 0;
+  border: 0;
+  border-radius: 90px;
+  background: #ff641d;
+  color: #ffffff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:focus-visible,
+.link:focus-visible,
+.save:focus-visible,
+.chip:focus-visible .pill,
+.tag:focus-visible .pill {
   outline: 2px solid #051540;
   outline-offset: 2px;
+}
+
+.chip:focus-visible,
+.tag:focus-visible {
+  outline: 0;
 }

@@ -14,6 +14,19 @@ export function SearchPage({ params, onChange }: SearchPageProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const { data } = useCourseSearch(params)
 
+  if (filtersOpen) {
+    return (
+      <SearchFilters
+        params={params}
+        onBack={() => setFiltersOpen(false)}
+        onSave={(next) => {
+          setFiltersOpen(false)
+          onChange(next)
+        }}
+      />
+    )
+  }
+
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>ค้นหาวิชา</h1>
@@ -22,8 +35,7 @@ export function SearchPage({ params, onChange }: SearchPageProps) {
           type="button"
           className={styles.filterToggle}
           aria-label="ตัวกรอง"
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen(!filtersOpen)}
+          onClick={() => setFiltersOpen(true)}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path
@@ -37,7 +49,6 @@ export function SearchPage({ params, onChange }: SearchPageProps) {
         </button>
         <SearchBar q={params.q ?? ''} onSearch={(q) => onChange({ ...params, q: q || undefined })} />
       </div>
-      {filtersOpen && <SearchFilters params={params} onChange={onChange} />}
       <SelectedFilters params={params} onChange={onChange} />
       <section aria-labelledby="results-title">
         <h2 id="results-title" className={styles.subtitle}>
