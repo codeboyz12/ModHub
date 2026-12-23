@@ -5,10 +5,15 @@ Items marked **Open** are not decided. Do not decide them in code; raise them as
 
 ## 1. Product
 
-A course search platform for General Education and Language courses.
+A course search platform for the elective courses of each department, opened by the department's own instructors.
 - **Students** search and filter courses, read course details and reviews, save courses to a wishlist, plan a timetable, and write anonymous reviews.
 - **Instructors** manage their courses, post promotions, and see aggregate interest and anonymous reviews for their courses.
 - **Admins** import course data and moderate reviews.
+
+Scope (team decision, 2026-12-23):
+- **Out:** General Education (GenEd) and Language (LNG) courses. After talking with the registrar, the team found GenEd complicated to handle, and GenEd and LNG offer few real electives.
+- **Pilot:** the Mathematics department. Other departments follow only if the pilot goes ahead.
+- **Visibility:** a student sees the courses they can register for. If the real data for this is not available, mock data is used. How it is stored and applied is open (§7).
 
 ## 2. System at a glance
 
@@ -153,3 +158,4 @@ Do not decide these in code. Ask, then record the answer in `docs/adr/`.
 5. **Proxy:** Caddy or Nginx.
 6. **SSO protocol:** OIDC, SAML or CAS.
 7. **Passed course data:** whether the registrar provides it. Without it, the passed course check (SCRUM-32) is dropped.
+8. **Eligible courses:** how the system knows which courses a student can register for. `docs/erd.md` stores neither the student's programme nor the programmes a course is open to, and the contract makes search and course detail public, so a visitor who is not signed in has no programme to filter by. See SCRUM-19 Q9.

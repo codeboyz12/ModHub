@@ -1,6 +1,7 @@
 # SCRUM-21 [S1] ค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา
 Source: Jira SCRUM-21, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-7 Search / Filter
+Scope change 2026-12-23: the courses are department electives, starting with the Mathematics department, not GenEd (`docs/architecture.md` §1). The subtasks below keep the Jira wording; the SRCH-13 spike tests on department electives. Which courses a student sees in the results depends on SCRUM-19 Q9.
 
 ## Acceptance criteria (as written)
 - AC1: มีช่องค้นหาและ dropdown กรอง department / day / time

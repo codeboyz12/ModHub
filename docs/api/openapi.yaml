@@ -538,7 +538,7 @@ components:
           description: The id for GET /courses/{course_id}.
         code:
           type: string
-          examples: [GEN111]
+          examples: [CSS335]
         name_th:
           type: string
         name_en:
@@ -601,7 +601,7 @@ components:
         items:
           type: array
           items: {type: string}
-          examples: [[GEN, LNG]]
+          examples: [[MTH]]
 
   responses:
     ValidationError:
