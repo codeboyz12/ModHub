@@ -39,7 +39,7 @@ function ChipGroup<T extends string | number>({
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{legend}</legend>
       <div className={stacked ? styles.stack : styles.chips}>
-        {withAll && chip('all', 'All', selected === undefined, undefined)}
+        {withAll && chip('all', 'ทั้งหมด', selected === undefined, undefined)}
         {options.map(({ value, label }) =>
           chip(String(value), label, value === selected, value === selected ? undefined : value),
         )}

@@ -67,7 +67,7 @@ Matching rules:
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
-The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside the range, so one that crosses 12:30 or 16:30 appears in no range.
+The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside the range, so one that crosses 12:30 or 16:30 appears in no range. The labels are in Thai (เช้า, บ่าย, เย็น and full day names), like the course card, although the Figma filter is in English.
 
 ## 4. Data
 
