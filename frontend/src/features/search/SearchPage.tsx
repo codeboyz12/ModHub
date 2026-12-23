@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { SearchBar } from './SearchBar.tsx'
+import { SearchFilters, SelectedFilters } from './SearchFilters.tsx'
 import styles from './SearchPage.module.css'
-import { useCourseSearch, type CourseSearchParams } from './useCourseSearch.ts'
+import type { CourseSearchParams } from './searchParams.ts'
+import { useCourseSearch } from './useCourseSearch.ts'
 
 type SearchPageProps = {
   params: CourseSearchParams
@@ -8,13 +11,34 @@ type SearchPageProps = {
 }
 
 export function SearchPage({ params, onChange }: SearchPageProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const { data } = useCourseSearch(params)
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>ค้นหาวิชา</h1>
-      <SearchBar q={params.q ?? ''} onSearch={(q) => onChange({ ...params, q: q || undefined })} />
-      {/* SCRUM-21/T8 puts the filters here. */}
+      <div className={styles.controls}>
+        <button
+          type="button"
+          className={styles.filterToggle}
+          aria-label="ตัวกรอง"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              d="M4 8h8m4 0h4M4 16h4m4 0h8M14 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM10 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </button>
+        <SearchBar q={params.q ?? ''} onSearch={(q) => onChange({ ...params, q: q || undefined })} />
+      </div>
+      {filtersOpen && <SearchFilters params={params} onChange={onChange} />}
+      <SelectedFilters params={params} onChange={onChange} />
       <section aria-labelledby="results-title">
         <h2 id="results-title" className={styles.subtitle}>
           รายวิชา

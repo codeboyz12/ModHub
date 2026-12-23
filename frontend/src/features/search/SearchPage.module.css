@@ -19,3 +19,32 @@
   font-size: 18px;
   line-height: 28px;
 }
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+.controls > form {
+  flex: 1;
+  min-width: 0;
+}
+
+.filterToggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 90px;
+  background: #cc4a10;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.filterToggle:focus-visible {
+  outline: 2px solid #051540;
+  outline-offset: 2px;
+}

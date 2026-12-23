@@ -1,0 +1,70 @@
+.panel {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d9dde5;
+  border-radius: 20px;
+}
+
+.group {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.group:last-child {
+  margin-bottom: 0;
+}
+
+.legend {
+  padding: 0 0 8px;
+  font-weight: 600;
+}
+
+.chips,
+.selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.selected {
+  margin-top: 16px;
+}
+
+.chip,
+.tag {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 90px;
+  background: #f2f2f2;
+  color: #171717;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Darker than the brand orange #ff641d, which is too light behind white text. */
+.chip[aria-pressed='true'],
+.tag {
+  background: #cc4a10;
+  color: #ffffff;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #cc4a10;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.chip:focus-visible,
+.tag:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #051540;
+  outline-offset: 2px;
+}
