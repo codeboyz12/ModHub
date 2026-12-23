@@ -1,7 +1,8 @@
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px;
+  /* The app shell (SCRUM-14/T9) adds the 16px side margin of the design. */
+  padding: 24px 0;
   color: #171717;
   font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
   font-size: 15px;
@@ -40,8 +41,8 @@
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 90px;
