@@ -30,7 +30,7 @@ Scope change 2026-12-23: the courses are department electives, starting with the
 | R5 | THE SYSTEM SHALL return results as a list of course-card payloads containing code, name, instructor, day/time, and a rating slot. | AC2, SRCH-03 |
 | R6 | WHEN a search returns zero matches, THE SYSTEM SHALL render an empty state on the result list. | AC2, SRCH-03 |
 | R7 | WHILE a search request is in flight, THE SYSTEM SHALL render a loading state on the result list. | AC2, SRCH-03 |
-| R8 | IF `q` is longer than [pending Q3] characters, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `q` as the invalid parameter. | AC3, SRCH-05 |
+| R8 | IF `q` is longer than 300 characters, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `q` as the invalid parameter. | AC3, SRCH-05 |
 | R9 | IF `day` is not one of the allowed day values, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `day` as the invalid parameter. | AC3, SRCH-05 |
 | R10 | IF `time` is not parseable per the agreed time format, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `time` as the invalid parameter. | AC3, SRCH-05 |
 | R11 | IF `mode` is not one of `keyword` or `semantic`, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `mode` as the invalid parameter. | AC3, SRCH-05 |
@@ -43,6 +43,7 @@ Gap: SRCH-04 names `q, dept, day, time, mode` but not their exact format.
 Options: (a) `dept` as the department code (string), `day` as ISO day number 1–7, `time` as a window `HH:MM-HH:MM`; (b) `dept` as a UUID, `day` as a Thai abbreviation, `time` as a single start time; (c) one composite `filters` object as JSON.
 Suggested default: (a), matches R2–R4 and is URL-friendly.
 Blocks: R1, R3, R9, R10.
+**Answer (2026-12-22):** (a) `dept` = department code, `day` = 1–7, `time` = `HH:MM-HH:MM`. From `specs/SCRUM-14/design.md` §3.
 
 ### Q2 Match scope for keyword search
 Gap: SRCH-06 says "keyword + instructor-name". The story summary adds "คำค้นหรือชื่ออาจารย์" but leaves `description/detail` undefined.
@@ -55,18 +56,21 @@ Gap: SRCH-05 requires validation but no cap is given.
 Options: (a) 100 chars; (b) 200 chars; (c) no cap (DB-side truncation only).
 Suggested default: (a), plenty for a title or instructor name.
 Blocks: R8.
+**Answer (2026-12-22):** changed: 300 characters (Unicode code points), the same for `keyword` and `semantic`. From `specs/SCRUM-14/design.md` §3.
 
 ### Q4 Pagination
 Gap: SRCH-04 does not fix page shape.
 Options: (a) offset + limit with limit default 20; (b) cursor-based; (c) no pagination for S1 (seed size is small).
 Suggested default: (a), cheapest and enough for the seeded dataset; swap to cursor later if needed.
 Blocks: R1, R5.
+**Answer (2026-12-22):** (a) offset and limit, default 20. From `specs/SCRUM-14/design.md` §3.
 
 ### Q5 Multi-select filters
 Gap: Can the UI select more than one department or day?
 Options: (a) single-select dropdowns in S1; (b) multi-select with OR semantics; (c) multi-select with AND semantics.
 Suggested default: (a), matches "dropdown" wording in AC1.
 Blocks: R3.
+**Answer (2026-12-22):** (a) one value per filter. From `specs/SCRUM-14/design.md` §3.
 
 ### Q6 Response-time SLO for the seed dataset
 Gap: SRCH-11 adds indexes but with no target.

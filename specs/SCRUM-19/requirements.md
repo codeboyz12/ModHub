@@ -52,12 +52,14 @@ Gap: CRS-01 names day and time, but their shape is undefined. Search and planner
 Options: (a) ISO day of week (1–7) + `HH:MM` 24-hour local times; (b) Thai day abbreviations (`จ.`, `อ.`, …) + `HH:MM`; (c) minutes-from-midnight integers.
 Suggested default: (a), easiest to validate and sort; the UI can localise.
 Blocks: R2, R6, R7, R9.
+**Answer (2026-12-22):** (a) ISO day 1–7 and `HH:MM` 24-hour. From `specs/SCRUM-14/design.md` §3.
 
 ### Q4 Bilingual course names
 Gap: KMUTT courses have Thai and English names. The schema does not say whether both are stored.
 Options: (a) single `name` column that holds whichever is authoritative; (b) separate `name_th` and `name_en` columns; (c) JSON `{th, en}`.
 Suggested default: (b), because SCRUM-21 wants searches that work in either language.
 Blocks: R1, R9.
+**Answer (2026-12-22):** (b) `name_th` and `name_en`. From `specs/SCRUM-14/design.md` §3.
 
 ### Q5 Instructor relationship
 Gap: Section carries `instructor` but the field type is not fixed — free text or FK to the user table.
@@ -70,6 +72,7 @@ Gap: CRS-06 renders a rating slot, but the review feature does not land until S2
 Options: (a) show rating as "—" when no reviews exist; (b) hide the rating slot when no reviews; (c) compute an average from the (empty) review table so the plumbing is live.
 Suggested default: (a), visible placeholder keeps the card layout stable.
 Blocks: R3, R9.
+**Answer (2026-12-22):** changed: `average_rating` is `null` and `review_count` is 0; the UI shows "ยังไม่มีรีวิว", never 0. From `specs/SCRUM-14/design.md` §3.
 
 ### Q7 Promo posts and reviews placeholders on detail page
 Gap: AC3 requires both placeholders but their eventual data owners sit in later sprints (SCRUM-34 promo in S4, SCRUM-31 review in S2).
@@ -82,6 +85,7 @@ Gap: CRS-03 does not say who runs the import.
 Options: (a) a developer-only CLI command, never exposed via HTTP; (b) a protected API endpoint behind an admin guard.
 Suggested default: (a), keeps the PoC simple and avoids expanding the admin role.
 Blocks: R6, R7.
+**Answer (2026-12-22):** (a) command line only, no HTTP endpoint in S1. From `specs/SCRUM-14/design.md` §3.
 
 ### Q9 Which courses a student can see
 Gap: the team decided on 2026-12-23 that a student sees the courses they can register for. No table stores the student's programme or the programmes a course is open to, and the contract makes the course list and course detail public.

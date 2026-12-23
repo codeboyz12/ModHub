@@ -38,6 +38,7 @@ Gap: Neither AC nor subtasks fix the transport.
 Options: (a) HttpOnly cookie session; (b) bearer token in `Authorization` header; (c) both.
 Suggested default: (a), because campus SSO flows normally land in a cookie and (a) keeps mock and real on the same path.
 Blocks: R3, R7, R8, R9.
+**Answer (2026-12-22):** (a) HttpOnly cookie. From `specs/SCRUM-14/design.md` §3.
 
 ### Q2 Session lifetime and refresh
 Gap: No lifetime, idle timeout, or refresh strategy is specified.
@@ -56,18 +57,21 @@ Gap: AUTH-07 does not state how the test accounts authenticate (any password, fi
 Options: (a) identifier-only (pick a user from a dropdown); (b) identifier + shared fixed password; (c) identifier + per-account password from env.
 Suggested default: (a), matches "dev / mock" framing and keeps the UI trivial.
 Blocks: R3, R4, R13.
+**Answer (2026-12-22):** (a) identifier only, picked from a list. From `specs/SCRUM-14/design.md` §3.
 
 ### Q5 User identifier shape and SSO stability
 Gap: AC2 says contracts must match SSO, but the user id field from KMUTT SSO is not documented here.
 Options: (a) opaque string `user_id`; (b) KMUTT student_id / staff_id as id; (c) email.
 Suggested default: (a), because the mapping to SSO identifiers can land when SSO wiring begins (SCRUM-17 / SCRUM-18) without changing the contract.
 Blocks: R1, R3, R5.
+**Answer (2026-12-22):** (a) opaque string. From `specs/SCRUM-14/design.md` §3.
 
 ### Q6 Which endpoints are instructor-only in S1
 Gap: AC3 requires a guard but no instructor endpoint exists yet in S1 scope.
 Options: (a) mark the course-detail write endpoints (used by SCRUM-33 in S3) as instructor-only placeholders now; (b) create a dedicated `GET /me/instructor-only` probe; (c) defer until S3.
 Suggested default: (b), smallest surface area that still proves the guard end-to-end.
 Blocks: R10, R11, R12.
+**Answer (2026-12-22):** (b) a dedicated probe, placed at `GET /instructor/ping` so it sits under the role-checked prefix. From `specs/SCRUM-14/design.md` §3.
 
 ## Dependencies
 - SCRUM-14: user table lives in the ERD (FND-01), migrations (FND-03), shared error format (FND-05), and OpenAPI contract (FND-02).
