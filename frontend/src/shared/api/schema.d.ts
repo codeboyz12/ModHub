@@ -161,6 +161,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search and filter courses
+         * @description The search page calls this for every search. With no `q` and no filter
+         *     it returns every course, so it is also the course list (SCRUM-19 R3).
+         *     A course matches when it matches `q` and `dept`, and at least one of
+         *     its sections matches `day` and `time` together. Each card lists only
+         *     the sections that match, or every section when neither `day` nor
+         *     `time` is set. Results come in a stable order, so paging with `offset`
+         *     never skips or repeats a course; the ranking belongs to SCRUM-21.
+         */
+        get: operations["searchCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the department codes for the department filter
+         * @description Feeds the department dropdown of the search page. It lists only
+         *     departments that have at least one course, so every choice gives results.
+         */
+        get: operations["listDepartments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return one course with all its sections
+         * @description The course detail page calls this (SCRUM-19 R11). It has the card
+         *     fields plus `detail`, and `sections` always lists every section.
+         *     Reviews and promotion posts get their own endpoints in later sprints,
+         *     so the page loads them separately.
+         */
+        get: operations["getCourse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -261,6 +331,77 @@ export interface components {
             /** @constant */
             status: "ok";
         };
+        /** @description One group of a course that students register for. It meets once a week. */
+        Section: {
+            /** Format: int64 */
+            section_id: number;
+            /**
+             * @description Section number as the registrar writes it, unique within the course.
+             * @example 1
+             */
+            section_no: string;
+            /** @description Display name of the instructor, null while none is assigned. */
+            instructor_name: string | null;
+            /** @description 1 is Monday, 7 is Sunday. */
+            day_of_week: number;
+            /**
+             * @description HH:MM, 24-hour, Asia/Bangkok.
+             * @example 09:00
+             */
+            start_time: string;
+            /**
+             * @description HH:MM, later than start_time.
+             * @example 12:00
+             */
+            end_time: string;
+        };
+        /** @description What one search result card shows (SCRUM-21 R5). */
+        CourseCard: {
+            /**
+             * Format: int64
+             * @description The id for GET /courses/{course_id}.
+             */
+            course_id: number;
+            /** @example GEN111 */
+            code: string;
+            name_th: string;
+            /** @description English name, null when the registrar has none. */
+            name_en: string | null;
+            /** @description Department code, as listed by GET /courses/departments. */
+            department: string;
+            credits: number;
+            /**
+             * @description Mean of the review ratings, 1.0 to 5.0. null while the course has no
+             *     review: the UI then shows "ยังไม่มีรีวิว", never 0.
+             */
+            average_rating: number | null;
+            review_count: number;
+            /** @description The sections that match `day` and `time`, or every section when neither is set. */
+            sections: components["schemas"]["Section"][];
+        };
+        /** @description A course card plus its description. `sections` always lists every section. */
+        CourseDetail: components["schemas"]["CourseCard"] & {
+            /** @description Course description, null when the registrar has none. */
+            detail: string | null;
+        };
+        SearchResponse: {
+            items: components["schemas"]["CourseCard"][];
+            /** @description How many courses match in all pages together. The UI counts pages from it. */
+            total: number;
+            /** @description The limit used for this page. */
+            limit: number;
+            /** @description The offset used for this page. */
+            offset: number;
+        };
+        DepartmentList: {
+            /**
+             * @example [
+             *       "GEN",
+             *       "LNG"
+             *     ]
+             */
+            items: string[];
+        };
     };
     responses: {
         /** @description A parameter or body field is invalid. `invalid_params` names each one. */
@@ -350,6 +491,23 @@ export interface components {
                 };
             };
         };
+        /**
+         * @description No course has this course_id. It has its own code so the UI can tell a
+         *     missing course from a wrong URL (not_found).
+         */
+        CourseNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    status?: 404;
+                    /** @constant */
+                    code?: "course_not_found";
+                };
+            };
+        };
         /** @description Unexpected server error. Details go to the server log only. */
         InternalError: {
             headers: {
@@ -361,6 +519,20 @@ export interface components {
                     status?: 500;
                     /** @constant */
                     code?: "internal_error";
+                };
+            };
+        };
+        /** @description Planned but not built yet. In Sprint 1 this is mode=semantic, which SCRUM-23 builds. */
+        NotImplemented: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"] & {
+                    /** @constant */
+                    status?: 501;
+                    /** @constant */
+                    code?: "not_implemented";
                 };
             };
         };
@@ -557,6 +729,108 @@ export interface operations {
             };
             401: components["responses"]["NotAuthenticated"];
             403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    searchCourses: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Keyword, matched against the course code, the Thai and English
+                 *     names and instructor names, ignoring case (SCRUM-21 R2). Up to 300
+                 *     characters, so a natural-language query fits for semantic search
+                 *     later. Spaces at both ends are ignored; an empty `q` means no keyword.
+                 */
+                q?: string;
+                /**
+                 * @description Department code, one of the values of GET /courses/departments.
+                 *     A code with no course gives an empty result, not an error.
+                 */
+                dept?: string;
+                /** @description Day of the week, ISO numbering. 1 is Monday, 7 is Sunday. */
+                day?: number;
+                /**
+                 * @description Time range HH:MM-HH:MM, 24-hour, Asia/Bangkok. A section matches
+                 *     when it lies inside the range: it starts at or after the first time
+                 *     and ends at or before the second. The first time must be earlier
+                 *     than the second, otherwise the answer is 400.
+                 */
+                time?: string;
+                /**
+                 * @description `keyword` matches words. `semantic` matches meaning (SCRUM-23).
+                 *     Until SCRUM-23 builds it the answer is 501, so the UI can ship the
+                 *     switch now and nothing in the contract changes later.
+                 */
+                mode?: "keyword" | "semantic";
+                /** @description Most courses in one page. */
+                limit?: number;
+                /** @description How many matching courses to skip, to get the next pages. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of matching courses. An empty `items` is a normal result, not an error. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            500: components["responses"]["InternalError"];
+            501: components["responses"]["NotImplemented"];
+        };
+    };
+    listDepartments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Department codes in alphabetical order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepartmentList"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The `course_id` of a course card. */
+                course_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            404: components["responses"]["CourseNotFound"];
             500: components["responses"]["InternalError"];
         };
     };

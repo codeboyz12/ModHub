@@ -32,6 +32,8 @@ export function toProblem(status: number, title: string, instance: string): Prob
     type: 'about:blank',
     title,
     status,
+    // `http_error` is a frontend-defined fallback code (not in openapi.yaml)
+    // used when a non-JSON 4xx response has no Problem body.
     code: status >= 500 ? 'internal_error' : 'http_error',
     instance,
   }
