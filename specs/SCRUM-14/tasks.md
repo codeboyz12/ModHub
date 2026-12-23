@@ -27,6 +27,7 @@
 [ ] T9  Build the app shell with the role-based menu
         Covers R6 R7 R8 R15   Role frontend  Size M   Needs T8   Jira SCRUM-40
         Done when `AppShell.test.tsx` passes for anonymous, student, instructor and admin, and `npm run dev:mock` shows each menu
+        Figma: bottom bar style https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-2132 and colours, type and spacing https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-9193. The links stay as in design.md §2
 [ ] T10 Add the CI pipeline: lint, unit, contract and acceptance jobs   (Ask first: .github)
         Covers R12 R14   Role backend   Size M   Needs T4 T8   Jira SCRUM-42
         Done when the T10 pull request shows each job passing on its own line and `tests/repo/test_ci_workflow.py` passes

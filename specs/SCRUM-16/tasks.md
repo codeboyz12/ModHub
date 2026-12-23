@@ -18,9 +18,11 @@
 [ ] T6  Build the mock login page at /login/mock
         Covers R13     Role frontend  Size M   Needs SCRUM-14/T9   Jira SCRUM-44
         Done when `MockLoginPage.test.tsx` passes, and `npm run dev:mock` signs in as each role
+        Figma: welcome screen https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-8330. The account picker has no design yet: keep it simple
 [ ] T7  Add the logout button to the app shell
         Covers R14     Role frontend  Size S   Needs SCRUM-14/T9   Jira SCRUM-44
         Done when `LogoutButton.test.tsx` passes and the public menu returns after logout
+        Figma: only the look of the sign-out row https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-8035. The profile page itself is not in Sprint 1
 
 Parallel after T1: T2, T3. After T3: T5. After SCRUM-14/T9: T6, T7 (against MSW, no backend needed).
 Critical path: T1 → T3 → T4

@@ -18,9 +18,11 @@
 [ ] T6  Build the course card
         Covers R9 R10  Role frontend  Size M   Needs SCRUM-14/T8   Jira SCRUM-56
         Done when `CourseCard.test.tsx` passes and `index.ts` exports `CourseCard`
+        Figma: card https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6101
 [ ] T7  Build the course detail page
         Covers R10 R11 R12   Role frontend  Size M   Needs T6   Jira SCRUM-57
         Done when `CourseDetailPage.test.tsx` passes for loaded, loading and not found, and `npm run dev:mock` opens a course
+        Figma: details tab https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6612, posts tab https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6854
 
 Can start before any table exists: T3 (backend), T6 (frontend). Parallel after T1: T2, T4 (T4 also needs T3).
 Critical path: T1 → T4 → T5

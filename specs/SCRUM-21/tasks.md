@@ -21,12 +21,15 @@
 [ ] T7  Build the search page with the search bar
         Covers R1 R2   Role frontend  Size M   Needs SCRUM-14/T8   Jira SCRUM-62
         Done when `SearchPage.test.tsx` passes and reloading the page keeps the search
+        Figma: search https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6000
 [ ] T8  Add the department, day and time filters
         Covers R3 R4   Role frontend  Size M   Needs T7   Jira SCRUM-63
         Done when `SearchFilters.test.tsx` passes
+        Figma: filters https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-8390, selected filters https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6101
 [ ] T9  Show the results as course cards with loading, empty and error states
         Covers R5 R6 R7   Role frontend  Size M   Needs T7 SCRUM-19/T6   Jira SCRUM-64
         Done when `SearchResults.test.tsx` passes, and `npm run dev:mock` shows cards and pages
+        Figma: results https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-6101
 [ ] T10 Spike: choose the Thai embedding model (1 to 2 days, no application code)
         Covers AC4 (research, no requirement)   Role backend   Size M   Needs SCRUM-19/T5   Jira SCRUM-74
         Done when an ADR in `docs/adr/` compares at least two models on the seeded courses and records the choice and its vector size

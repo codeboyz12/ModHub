@@ -41,6 +41,11 @@ The backend owns sign-in. The UI only links to `GET /auth/login`, and the backen
 
 The sign-in link, `useCurrentUser()` and the menu come from SCRUM-14/T9.
 
+### Figma: what is not in Sprint 1
+The Figma file covers every sprint. Its layout, colours and type are the guide; what a screen does and shows comes from the requirements and the contract. Mock data goes through MSW and only has fields the contract has. Leave these out:
+- The Microsoft sign-in screens. They belong to the real KMUTT SSO (SCRUM-18). Never build a page that asks for a KMUTT email or password.
+- The profile page. The sign-out button sits next to the user's name in the header.
+
 ## 3. Contract
 
 No change. SCRUM-14/T1 already describes every endpoint:

@@ -41,6 +41,14 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 
 The folder is `course_detail`, as in `AGENTS.md`. The empty `src/features/courses/` folder is removed in T6.
 
+### Figma: what is not in Sprint 1
+The Figma file covers every sprint. Its layout, colours and type are the guide; what a screen does and shows comes from the requirements and the contract. Mock data goes through MSW and only has fields the contract has. Leave these out:
+- "เพิ่มลงในตาราง" and the time conflict sheets (SCRUM-27).
+- The favourite action and its count (SCRUM-26, SCRUM-35). Only the empty slot ships.
+- Posts and reviews. Each area shows its empty message (Q7).
+- Tags such as No Exam and Group Work, learning outcomes, grading, seats and room. The contract and the ERD do not have them.
+- The GEN course examples. Use courses of the Mathematics department.
+
 ## 3. Contract
 
 No change. `GET /courses/{course_id}` is in SCRUM-14/T2. The course list of R3 is `GET /courses/search` without parameters, built in SCRUM-21/T4 with the card schema of T2.

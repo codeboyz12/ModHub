@@ -35,9 +35,16 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 |---|---|---|
 | `src/app/router.tsx` | `/search` shows the page and checks its URL parameters | T7 |
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
-| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Dropdowns for department, day and time | T8 |
+| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, one choice each, as chips like the Figma file | T8 |
 | `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
+
+### Figma: what is not in Sprint 1
+The Figma file covers every sprint. Its layout, colours and type are the guide; what a screen does and shows comes from the requirements and the contract. Mock data goes through MSW and only has fields the contract has. Leave these out:
+- The home page with suggested courses and posts. `/` still goes to `/search`.
+- The teaching style filter. The contract does not have it.
+- The faculty filter. The filter is the department, as in the contract.
+- More than one choice per filter (Q5). Choosing another chip replaces the first.
 
 ## 3. Contract
 
@@ -49,7 +56,7 @@ Matching rules:
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
-The time dropdown sends fixed ranges: 08:00-12:00 (เช้า), 12:00-16:00 (บ่าย), 16:00-21:00 (เย็น).
+The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside the range, so one that crosses 12:30 or 16:30 appears in no range.
 
 ## 4. Data
 
@@ -105,6 +112,6 @@ AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to
 
 - **The 300 ms test may be unstable on a CI runner.** If it is, report it. Do not loosen it.
 - **Differs from the architecture:** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. If Gate 2 accepts §8 item 1, T3 updates both sections. If not, T3 adds PyThaiNLP (Ask first).
-- **The three time ranges of §3 are proposed here.** No requirement names them: confirm with the Product Owner.
+- **The three time ranges of §3 come from the Figma file.** No requirement names them: confirm with the Product Owner, also that a section crossing two ranges, such as 11:00-14:00, is found only without the time filter.
 - **T10 may need new Python packages.** Run the spike outside `backend/pyproject.toml`; only the ADR is merged. Adding the chosen package belongs to SCRUM-22 (Ask first).
 - **T8 and T9 both edit `SearchPage.tsx`.** T7 creates it with a place for each, so the conflicts stay small.
