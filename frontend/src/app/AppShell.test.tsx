@@ -36,6 +36,7 @@ describe('AppShell', () => {
 
     const loginLink = await screen.findByRole('link', { name: 'เข้าสู่ระบบ' })
     expect(loginLink).toHaveAttribute('href', '/api/auth/login')
+    expect(screen.getByRole('link', { name: 'ModHub' })).toHaveAttribute('href', '/search')
 
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toHaveAttribute(
       'href',
@@ -51,6 +52,7 @@ describe('AppShell', () => {
     const { nav } = await renderAppShell(MOCK_USERS.student)
 
     expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toHaveAttribute(

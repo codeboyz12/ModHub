@@ -189,6 +189,7 @@
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .avatar {
@@ -233,6 +234,7 @@
 
 @media (min-width: 768px) {
   .headerInner {
+    justify-content: flex-start;
     padding: 0 24px;
     gap: 32px;
   }
