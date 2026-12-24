@@ -39,4 +39,12 @@ describe('app router', () => {
     await renderAt(path)
     expect(screen.getByRole('main')).toHaveTextContent(expectedText)
   })
+
+  it('renders /login/mock standalone without the app shell navigation', async () => {
+    await renderAt('/login/mock')
+    expect(screen.getByRole('main')).toHaveTextContent('KMUTT ELECTIVE PLANNER')
+    expect(
+      screen.queryByRole('navigation', { name: 'เมนูหลัก' }),
+    ).not.toBeInTheDocument()
+  })
 })

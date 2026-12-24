@@ -1,19 +1,40 @@
 import {
+  Outlet,
   createRootRoute,
   createRoute,
   createRouter,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { MockLoginPage } from '../features/auth/index.ts'
 import { SearchPage, parseSearchParams } from '../features/search/index.ts'
 import { AppShell } from './AppShell.tsx'
 
 const rootRoute = createRootRoute({
+  component: Outlet,
+})
+
+const mockLoginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login/mock',
+  validateSearch: (search: Record<string, unknown>) => ({
+    redirect_to:
+      typeof search.redirect_to === 'string' ? search.redirect_to : undefined,
+  }),
+  component: function MockLoginRoute() {
+    const { redirect_to } = mockLoginRoute.useSearch()
+    return <MockLoginPage redirectTo={redirect_to} />
+  },
+})
+
+const appShellRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app-shell',
   component: AppShell,
 })
 
 const indexRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/',
   beforeLoad: () => {
     throw redirect({ to: '/search' })
@@ -21,7 +42,7 @@ const indexRoute = createRoute({
 })
 
 const searchRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/search',
   validateSearch: parseSearchParams,
   component: function SearchRoute() {
@@ -36,7 +57,7 @@ const searchRoute = createRoute({
 })
 
 const courseDetailRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/courses/$courseId',
   component: function CourseDetailPlaceholder() {
     const { courseId } = courseDetailRoute.useParams()
@@ -45,37 +66,40 @@ const courseDetailRoute = createRoute({
 })
 
 const wishlistRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/wishlist',
   component: () => <main>รายการที่สนใจ</main>,
 })
 
 const timetableRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/timetable',
   component: () => <main>ตารางเรียน</main>,
 })
 
 const instructorCoursesRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/instructor/courses',
   component: () => <main>วิชาที่สอน</main>,
 })
 
 const instructorFeedbackRoute = createRoute({
-  getParentRoute: () => rootRoute,
+  getParentRoute: () => appShellRoute,
   path: '/instructor/feedback',
   component: () => <main>ผลตอบรับ</main>,
 })
 
 const routeTree = rootRoute.addChildren([
-  indexRoute,
-  searchRoute,
-  courseDetailRoute,
-  wishlistRoute,
-  timetableRoute,
-  instructorCoursesRoute,
-  instructorFeedbackRoute,
+  mockLoginRoute,
+  appShellRoute.addChildren([
+    indexRoute,
+    searchRoute,
+    courseDetailRoute,
+    wishlistRoute,
+    timetableRoute,
+    instructorCoursesRoute,
+    instructorFeedbackRoute,
+  ]),
 ])
 
 export function createAppRouter(history?: RouterHistory) {
@@ -89,4 +113,3 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
 }
-
