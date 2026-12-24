@@ -5,6 +5,7 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { CourseDetailPage } from '../features/course_detail/index.ts'
 import { SearchPage, parseSearchParams } from '../features/search/index.ts'
 import { AppShell } from './AppShell.tsx'
 
@@ -38,9 +39,9 @@ const searchRoute = createRoute({
 const courseDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/courses/$courseId',
-  component: function CourseDetailPlaceholder() {
+  component: function CourseDetailRoute() {
     const { courseId } = courseDetailRoute.useParams()
-    return <main>รายละเอียดวิชา {courseId}</main>
+    return <CourseDetailPage key={courseId} courseId={courseId} />
   },
 })
 

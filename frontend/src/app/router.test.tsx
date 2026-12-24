@@ -30,7 +30,6 @@ describe('app router', () => {
 
   it.each([
     ['/search', 'ค้นหาวิชา'],
-    ['/courses/101', 'รายละเอียดวิชา 101'],
     ['/wishlist', 'รายการที่สนใจ'],
     ['/timetable', 'ตารางเรียน'],
     ['/instructor/courses', 'วิชาที่สอน'],
@@ -38,5 +37,12 @@ describe('app router', () => {
   ])('renders placeholder page for %s', async (path, expectedText) => {
     await renderAt(path)
     expect(screen.getByRole('main')).toHaveTextContent(expectedText)
+  })
+
+  it('renders CourseDetailPage for /courses/101', async () => {
+    await renderAt('/courses/101')
+    expect(
+      await screen.findByRole('heading', { name: 'MTH335' }),
+    ).toBeInTheDocument()
   })
 })
