@@ -37,6 +37,13 @@ def client(app: FastAPI) -> Iterator[TestClient]:
         error = {cls.__name__: cls for cls, _, _ in DOMAIN_ERRORS}[name]
         raise error(f"Detail of {name}.")
 
+    @router.get("/http/{status}")
+    def raise_http_error(status: int) -> None:
+        # As FastAPI's security classes do: a status, a detail and maybe a header.
+        raise HTTPException(
+            status_code=status, detail=SECRET, headers={"WWW-Authenticate": "Bearer"}
+        )
+
     @router.get("/teapot")
     def teapot() -> None:
         raise HTTPException(status_code=418, detail=SECRET)
@@ -73,6 +80,25 @@ def test_wrong_method_is_a_405_method_not_allowed(client, assert_problem) -> Non
     body = assert_problem(response, 405, "method_not_allowed")
     assert body["title"] == "Method Not Allowed"
     assert response.headers["allow"] == "GET"
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "detail"),
+    [
+        (401, "not_authenticated", "Authentication is required."),
+        (403, "forbidden", "You do not have permission to do this."),
+    ],
+)
+def test_http_exception_401_403_get_their_codes(
+    client, assert_problem, status, code, detail
+) -> None:
+    response = client.get(f"/api/test/http/{status}")
+
+    body = assert_problem(response, status, code)
+    # A fixed detail: the exception's own detail may hold request data.
+    assert body["detail"] == detail
+    assert SECRET not in response.text
+    assert response.headers["www-authenticate"] == "Bearer"
 
 
 def test_http_exception_with_another_status_is_a_generic_500(

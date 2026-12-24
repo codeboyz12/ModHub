@@ -3,7 +3,9 @@
 Every 4xx and 5xx response of the API is built by `problem_response` in this module:
 - a `DomainError` a service raises: its own status, code and detail;
 - invalid input: 400 `validation_error` with `invalid_params` (see app.shared.validation);
-- an unknown route or method: 404 `not_found`, 405 `method_not_allowed`;
+- an HTTPException that FastAPI or Starlette raise: 401 `not_authenticated`, 403 `forbidden`,
+  404 `not_found` (unknown route), 405 `method_not_allowed`, each with a fixed detail and the
+  exception's headers;
 - any other exception: 500 `internal_error`. The stack trace goes to the log only.
 
 A `detail` or `reason` never repeats the value the user sent.
@@ -106,6 +108,14 @@ async def _handle_validation_error(request: Request, exc: Exception) -> JSONResp
     return _validation_problem(request, to_invalid_params(exc.errors()))
 
 
+_HTTP_PROBLEMS: dict[int, tuple[str, str]] = {
+    401: ("not_authenticated", "Authentication is required."),
+    403: ("forbidden", "You do not have permission to do this."),
+    404: ("not_found", "There is nothing at this path."),
+    405: ("method_not_allowed", "This path does not accept this HTTP method."),
+}
+
+
 async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, HTTPException)
     if exc.status_code == 400:
@@ -114,16 +124,11 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
         return _validation_problem(
             request, [{"name": "body", "in": "body", "reason": "could not be read"}]
         )
-    if exc.status_code == 404:
-        return problem_response(request, 404, "not_found", "There is nothing at this path.")
-    if exc.status_code == 405:
-        return problem_response(
-            request,
-            405,
-            "method_not_allowed",
-            "This path does not accept this HTTP method.",
-            headers=exc.headers,
-        )
+    if exc.status_code in _HTTP_PROBLEMS:
+        code, detail = _HTTP_PROBLEMS[exc.status_code]
+        # A fixed detail, never exc.detail, which may hold request data. The headers stay:
+        # WWW-Authenticate on 401, Allow on 405.
+        return problem_response(request, exc.status_code, code, detail, headers=exc.headers)
     # No published code fits any other status, so treat it as an unexpected error.
     logger.error("unexpected HTTPException with status %s", exc.status_code)
     return _internal_error(request)

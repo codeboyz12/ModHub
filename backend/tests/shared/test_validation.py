@@ -7,7 +7,7 @@ from typing import Annotated
 import pytest
 from fastapi import APIRouter, FastAPI, Query
 from fastapi.testclient import TestClient
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.shared.validation import (
     DEFAULT_LIMIT,
@@ -15,12 +15,16 @@ from app.shared.validation import (
     ClockTime,
     DayOfWeek,
     Limit,
+    NoNul,
     Offset,
     SearchText,
     TimeWindow,
 )
 
 NAME = "สมหญิงใจดี"  # a person's name in a search text: must never come back in an error
+BIGINT_MAX = 2**63 - 1
+EXTRA = "ข้อมูลส่วนตัว"  # a key the user made up: must never come back in an error
+NOT_ALLOWED = "has a field that is not allowed"
 
 
 class SearchParams(BaseModel):
@@ -46,6 +50,29 @@ class Line(BaseModel):
 
 class Order(BaseModel):
     items: list[Line]
+
+
+class Account(BaseModel):
+    """Another field that reuses the NUL check."""
+
+    account_id: Annotated[str, NoNul]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StrictLine(Strict):
+    x: int
+
+
+class StrictOrder(Strict):
+    line: StrictLine
+    lines: list[StrictLine] = []
+
+
+class StrictParams(Strict):
+    page: int = 1
 
 
 @pytest.fixture
@@ -83,6 +110,21 @@ def client(app: FastAPI, calls: list[str]) -> Iterator[TestClient]:
         calls.append("create_order")
         return order
 
+    @router.post("/accounts")
+    def create_account(account: Account) -> Account:
+        calls.append("create_account")
+        return account
+
+    @router.post("/strict-orders")
+    def create_strict_order(order: StrictOrder) -> StrictOrder:
+        calls.append("create_strict_order")
+        return order
+
+    @router.get("/strict-search")
+    def strict_search(params: Annotated[StrictParams, Query()]) -> StrictParams:
+        calls.append("strict_search")
+        return params
+
     app.include_router(router, prefix="/api/test")
     with TestClient(app) as test_client:
         yield test_client
@@ -106,6 +148,8 @@ def invalid(client, assert_problem, calls, method: str, url: str, **kwargs) -> l
         ("limit=0", "limit", "must be at least 1"),
         ("limit=51", "limit", "must be at most 50"),
         ("offset=-1", "offset", "must be at least 0"),
+        (f"offset={BIGINT_MAX + 1}", "offset", f"must be at most {BIGINT_MAX}"),
+        ("q=abc%00def", "q", "must not contain the NUL character"),
         ("time=9:00-12:00", "time", "has the wrong format"),
         ("time=09:00-24:00", "time", "has the wrong format"),
         ("time=12:00-09:00", "time", "the start time must be earlier than the end time"),
@@ -222,3 +266,76 @@ def test_valid_parameters_reach_the_handler_with_defaults(client, calls) -> None
         "offset": 0,
     }
     assert calls == ["search"]
+
+
+def test_largest_bigint_offset_is_accepted(client, calls) -> None:
+    response = client.get("/api/test/search", params={"offset": BIGINT_MAX})
+
+    assert response.status_code == 200
+    assert response.json()["offset"] == BIGINT_MAX
+    assert calls == ["search"]
+
+
+def test_nul_check_guards_other_fields(client, assert_problem, calls) -> None:
+    params = invalid(
+        client, assert_problem, calls, "POST", "/api/test/accounts", json={"account_id": "a\x00b"}
+    )
+
+    assert params == [
+        {"name": "account_id", "in": "body", "reason": "must not contain the NUL character"}
+    ]
+
+
+def test_nul_check_accepts_text_without_nul(client, calls) -> None:
+    response = client.post("/api/test/accounts", json={"account_id": NAME})
+
+    assert response.status_code == 200
+    assert calls == ["create_account"]
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "kwargs", "name", "where"),
+    [
+        pytest.param(
+            "POST",
+            "/api/test/strict-orders",
+            {"json": {"line": {"x": 1}, EXTRA: 1}},
+            "body",
+            "body",
+            id="top level",
+        ),
+        pytest.param(
+            "POST",
+            "/api/test/strict-orders",
+            {"json": {"line": {"x": 1, EXTRA: 1}}},
+            "line",
+            "body",
+            id="nested object",
+        ),
+        pytest.param(
+            "POST",
+            "/api/test/strict-orders",
+            {"json": {"line": {"x": 1}, "lines": [{"x": 1}, {"x": 2, EXTRA: 1}]}},
+            "lines",
+            "body",
+            id="in a list",
+        ),
+        pytest.param(
+            "GET",
+            "/api/test/strict-search",
+            {"params": {"page": 1, EXTRA: 1}},
+            "query",
+            "query",
+            id="query",
+        ),
+    ],
+)
+def test_extra_field_is_named_by_its_parent_not_its_key(
+    client, assert_problem, calls, method, url, kwargs, name, where
+) -> None:
+    response = client.request(method, url, **kwargs)
+
+    body = assert_problem(response, 400, "validation_error")
+    assert calls == []
+    assert body["invalid_params"] == [{"name": name, "in": where, "reason": NOT_ALLOWED}]
+    assert EXTRA not in response.text
