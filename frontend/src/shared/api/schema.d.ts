@@ -179,6 +179,12 @@ export interface paths {
          *     `time` is set. Results come in a stable order, so paging with `offset`
          *     never skips or repeats a course; the ranking belongs to SCRUM-21.
          *
+         *     `dept`, `day` and `time` each take one or more values, sent by
+         *     repeating the parameter: `?day=1&day=3&time=08:30-12:30` (SCRUM-21 Q5).
+         *     A filter matches when any one of its values matches, and every filter
+         *     that is sent must match. So that example finds a section on Monday or
+         *     Wednesday that lies inside 08:30-12:30. A value sent twice counts once.
+         *
          *     Who sees which courses (SCRUM-21 R14, R15):
          *     - A signed-in student whose programme is known gets only the courses
          *       open to that programme or open to every programme. `total` counts
@@ -758,19 +764,26 @@ export interface operations {
                  */
                 q?: string;
                 /**
-                 * @description Department code, one of the values of GET /courses/departments.
-                 *     A code with no course gives an empty result, not an error.
+                 * @description Department codes, from the values of GET /courses/departments.
+                 *     Repeat the parameter for more than one. A code with no course
+                 *     matches nothing and is not an error; the other codes still match.
                  */
-                dept?: string;
-                /** @description Day of the week, ISO numbering. 1 is Monday, 7 is Sunday. */
-                day?: number;
+                dept?: string[];
                 /**
-                 * @description Time range HH:MM-HH:MM, 24-hour, Asia/Bangkok. A section matches
-                 *     when it lies inside the range: it starts at or after the first time
-                 *     and ends at or before the second. The first time must be earlier
-                 *     than the second, otherwise the answer is 400.
+                 * @description Days of the week, ISO numbering. 1 is Monday, 7 is Sunday. Repeat
+                 *     the parameter for more than one. One value outside 1 to 7 makes the
+                 *     answer 400.
                  */
-                time?: string;
+                day?: number[];
+                /**
+                 * @description Time ranges HH:MM-HH:MM, 24-hour, Asia/Bangkok. Repeat the parameter
+                 *     for more than one. A section matches when it lies inside one of the
+                 *     ranges: it starts at or after the first time and ends at or before
+                 *     the second. So 11:00-14:00 is inside neither 08:30-12:30 nor
+                 *     12:30-16:30, even when both are sent. In every range the first time
+                 *     must be earlier than the second, otherwise the answer is 400.
+                 */
+                time?: string[];
                 /**
                  * @description `keyword` matches words. `semantic` matches meaning (SCRUM-23).
                  *     Until SCRUM-23 builds it the answer is 501, so the UI can ship the

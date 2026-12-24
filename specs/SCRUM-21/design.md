@@ -9,8 +9,9 @@ Answers this design is built on (2026-12-23):
 | Q2 match scope | (a) code, Thai and English name, instructor name. Not the description | T3 |
 | Q6 response time | (a) 300 ms p95 on the seeded data | T6 |
 | Q7 ranking | (a) exact code, then prefix, then substring, then instructor name | T3 |
+| Q5 multi-select | changed 2026-12-24: several values per filter, OR within a filter, AND across filters | T1, T2, T8, T11 |
 
-SCRUM-19 Q9 is answered (a): a signed-in student sees only the courses open to their programme. T11 puts this in the contract and T12 adds it to the query.
+SCRUM-19 Q9 is answered (a): a signed-in student sees only the courses open to their programme. T11 puts this in the contract and T12 adds it to the query. T11 also lets `dept`, `day` and `time` take several values (Q5).
 
 ## 1. Approach
 
@@ -36,7 +37,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 |---|---|---|
 | `src/app/router.tsx` | `/search` shows the page and checks its URL parameters | T7 |
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
-| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, one choice each, as chips like the Figma file | T8 |
+| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, several choices each, as chips like the Figma file | T8 |
 | `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
 
@@ -45,13 +46,12 @@ The Figma file covers every sprint. Its layout, colours and type are the guide; 
 - The home page with suggested courses and posts. `/` still goes to `/search`.
 - The teaching style filter. The contract does not have it.
 - The faculty filter. The filter is the department, as in the contract.
-- More than one choice per filter (Q5). Choosing another chip replaces the first.
 
 ## 3. Contract
 
-SCRUM-14/T2 describes `GET /courses/search` and `GET /courses/departments`. Parameters and schemas do not change.
+SCRUM-14/T2 describes `GET /courses/search` and `GET /courses/departments`. The schemas do not change.
 
-**T11 changes `docs/api/openapi.yaml` (contract task):** the description of `GET /courses/search` says that a signed-in student gets only the courses open to their programme, `total` included, and `security` becomes optional (no session, or `sessionCookie`). It also runs `npm run gen:api`.
+**T11 changes `docs/api/openapi.yaml` (contract task):** the description of `GET /courses/search` says that a signed-in student gets only the courses open to their programme, `total` included, and `security` becomes optional (no session, or `sessionCookie`). `dept`, `day` and `time` become arrays sent by repeating the parameter (`style: form`, `explode: true`, the OpenAPI default), each item keeping its old rule (Q5). It also runs `npm run gen:api`.
 
 Who sees what (R14, R15):
 
@@ -62,12 +62,13 @@ Who sees what (R14, R15):
 | Expired or unknown session | The same as a visitor, never 401 |
 
 Matching rules:
-- `day` and `time` must hold for the same section. A card lists only the sections that match.
+- `dept`, `day` and `time` each take several values: `?day=1&day=3&time=08:30-12:30`. A filter matches when one of its values matches, and every filter sent must match. A value sent twice counts once.
+- `day` and `time` must hold for the same section: its day is one of the `day` values and it lies inside one of the `time` ranges. A card lists only the sections that match.
 - `q` is normalised with `shared/thai_text.py` (SCRUM-19/T3), then split on spaces. Every word must match some field, so "คณิต สมชาย" finds a course by name and instructor together.
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
-The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside the range, so one that crosses 12:30 or 16:30 appears in no range.
+The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside one range, so one that crosses 12:30 or 16:30 appears in no range, even when both ranges around it are chosen.
 
 ## 4. Data
 
@@ -80,11 +81,11 @@ With 30 courses PostgreSQL may still read the whole table, because that is faste
 | Requirement | Condition | Response |
 |---|---|---|
 | R8 | `q` longer than 300 characters | 400 `validation_error` naming `q` |
-| R9 | `day` outside 1 to 7, or not a number | 400 naming `day` |
-| R10 | `time` malformed, or start not before end | 400 naming `time` |
+| R9 | any `day` value outside 1 to 7, or not a number | 400 naming `day` |
+| R10 | any `time` value malformed, or its start not before its end | 400 naming `time` |
 | R11 | unknown `mode` | 400 naming `mode` |
 | R12 | `mode=semantic` | 501 `not_implemented` |
-| R3 | unknown `dept` | 200 with no items, as the contract says |
+| R3 | unknown `dept` | 200; that code matches nothing, the other `dept` values still match |
 
 Invalid parameters are checked before `mode=semantic`, so a bad request gets 400 and not 501.
 
@@ -100,8 +101,8 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 |---|---|---|---|
 | R1 | `backend/tests/search/test_search_api.py::test_accepts_every_parameter`, `::test_no_parameters_lists_every_course` | integration | T4 |
 | R2 | `backend/tests/search/test_keyword.py` (code, Thai name, English name in any case, instructor, wildcard characters, ranking) | integration | T3 |
-| R3 | `backend/tests/search/test_filters.py` (each filter, day and time on one section, stable paging, total) | integration | T2 |
-| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL) | component | T8 |
+| R3 | `backend/tests/search/test_filters.py` (each filter, several values of one filter, two filters together, day and time on one section, stable paging, total) | integration | T2 |
+| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL, two values of one filter both reach it) | component | T8 |
 | R3 | `backend/tests/courses/test_departments.py` (only departments with a course, sorted) | integration | T5 |
 | R4 | `test_keyword.py::test_keyword_and_filters_together` | integration | T3 |
 | R5 | `test_search_api.py::test_items_match_course_card` | integration | T4 |
@@ -112,6 +113,7 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 | R13 | `backend/tests/search/test_performance.py` (indexes exist, p95 of 100 searches under 300 ms on the seeded data) | integration | T6 |
 | R14, R15 | `backend/tests/search/test_visibility.py` (one test per row of the table in §3, `total` included) | integration | T12 |
 | R14 | `backend/tests/contract/test_openapi.py` stays green after the change | unit | T11 |
+| R3 | `test_openapi.py::test_course_search_filters_take_several_values` | unit | T11 |
 
 AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to the tester.
 
@@ -126,6 +128,6 @@ AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to
 - **The 300 ms test may be unstable on a CI runner.** If it is, report it. Do not loosen it.
 - **Differs from the architecture (accepted 2026-12-23):** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. T3 updates both sections.
 - **`GET /courses/departments` is not filtered by programme.** With one department in the pilot this changes nothing.
-- **The three time ranges of §3 come from the Figma file.** No requirement names them: confirm with the Product Owner, also that a section crossing two ranges, such as 11:00-14:00, is found only without the time filter.
+- **The three time ranges of §3 come from the Figma file.** No requirement names them: confirm with the Product Owner, also that a section crossing two ranges, such as 11:00-14:00, is found only without the time filter, even when Morning and Afternoon are both chosen.
 - **T10 may need new Python packages.** Run the spike outside `backend/pyproject.toml`; only the ADR is merged. Adding the chosen package belongs to SCRUM-22 (Ask first).
 - **T8 and T9 both edit `SearchPage.tsx`.** T7 creates it with a place for each, so the conflicts stay small.

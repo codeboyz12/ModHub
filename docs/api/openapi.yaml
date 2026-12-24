@@ -240,6 +240,12 @@ paths:
         `time` is set. Results come in a stable order, so paging with `offset`
         never skips or repeats a course; the ranking belongs to SCRUM-21.
 
+        `dept`, `day` and `time` each take one or more values, sent by
+        repeating the parameter: `?day=1&day=3&time=08:30-12:30` (SCRUM-21 Q5).
+        A filter matches when any one of its values matches, and every filter
+        that is sent must match. So that example finds a section on Monday or
+        Wednesday that lies inside 08:30-12:30. A value sent twice counts once.
+
         Who sees which courses (SCRUM-21 R14, R15):
         - A signed-in student whose programme is known gets only the courses
           open to that programme or open to every programme. `total` counts
@@ -270,31 +276,49 @@ paths:
           in: query
           required: false
           description: |
-            Department code, one of the values of GET /courses/departments.
-            A code with no course gives an empty result, not an error.
+            Department codes, from the values of GET /courses/departments.
+            Repeat the parameter for more than one. A code with no course
+            matches nothing and is not an error; the other codes still match.
+          style: form
+          explode: true
           schema:
-            type: string
-            maxLength: 32
+            type: array
+            items:
+              type: string
+              maxLength: 32
         - name: day
           in: query
           required: false
-          description: Day of the week, ISO numbering. 1 is Monday, 7 is Sunday.
+          description: |
+            Days of the week, ISO numbering. 1 is Monday, 7 is Sunday. Repeat
+            the parameter for more than one. One value outside 1 to 7 makes the
+            answer 400.
+          style: form
+          explode: true
           schema:
-            type: integer
-            minimum: 1
-            maximum: 7
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 7
         - name: time
           in: query
           required: false
           description: |
-            Time range HH:MM-HH:MM, 24-hour, Asia/Bangkok. A section matches
-            when it lies inside the range: it starts at or after the first time
-            and ends at or before the second. The first time must be earlier
-            than the second, otherwise the answer is 400.
+            Time ranges HH:MM-HH:MM, 24-hour, Asia/Bangkok. Repeat the parameter
+            for more than one. A section matches when it lies inside one of the
+            ranges: it starts at or after the first time and ends at or before
+            the second. So 11:00-14:00 is inside neither 08:30-12:30 nor
+            12:30-16:30, even when both are sent. In every range the first time
+            must be earlier than the second, otherwise the answer is 400.
+          style: form
+          explode: true
           schema:
-            type: string
-            pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$'
-            examples: ['09:00-12:00']
+            type: array
+            items:
+              type: string
+              pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]-([01][0-9]|2[0-3]):[0-5][0-9]$'
+              examples: ['09:00-12:00']
         - name: mode
           in: query
           required: false
