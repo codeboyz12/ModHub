@@ -8,7 +8,7 @@ Project: course search for the elective courses of each department, opened by it
 ## Commands
 - Backend, from `backend/`, uv only: `uv sync`, `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`
 - Frontend, from `frontend/`, npm only: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`
-- Acceptance tests, from `backend/`: `uv run pytest ../tests/acceptance`
+- Acceptance tests, from `backend/`: `PYTHONPATH=. uv run pytest ../tests/acceptance`. They live outside `backend/`, so `PYTHONPATH` lets them `import app`, as in CI. Exit code 5 means there are no tests yet.
 - Local stack: `docker compose up -d`
 - Run every check for the area you changed before saying a task is done.
 
@@ -68,6 +68,13 @@ React frontend and FastAPI backend behind one proxy, PostgreSQL with pgvector, d
 - Commit messages: `type(scope): summary (KEY)`, for example `feat(search): validate query params (SCRUM-21)`.
 - One task per pull request. Above about 300 changed lines (excluding tests, lockfiles and generated files), stop and propose a split.
 - Open pull requests as drafts and fill every section of `.github/pull_request_template.md`.
+- Request reviewers by these rules. GitHub never lets the author review or approve their own pull request.
+  - Backend work (a task with `Role backend`, or changes under `backend/`): `codeboyz12`. When `codeboyz12` is the author, `MuhiMuhi404` (ซี) reviews instead.
+  - Frontend work (a task with `Role frontend`, or changes under `frontend/`): `Chanatip01` (ปีใหม่). When `Chanatip01` is the author, the Product Owner's review is enough. A backup frontend reviewer, for when `Chanatip01` is away, will be named here.
+  - A pull request that changes only docs, specs or `.github/`, with `codeboyz12` as the author: `Chanatip01` approves.
+  - A pull request with both backend and frontend changes gets both reviewers.
+  - The Product Owner, `codeboyz12`, also reviews every pull request.
+  - An agent opens pull requests under the GitHub account of the `gh` token it uses, usually `codeboyz12`. So a backend pull request from an agent goes to `MuhiMuhi404`.
 - Mark ready only when CI passes. Answer review comments with new commits; never force push after review starts.
 - One package manager per side (uv, npm). Always commit `uv.lock` and `package-lock.json`.
 

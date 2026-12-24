@@ -1,5 +1,4 @@
 import {
-  Outlet,
   createRootRoute,
   createRoute,
   createRouter,
@@ -7,9 +6,10 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router'
 import { SearchPage, parseSearchParams } from '../features/search/index.ts'
+import { AppShell } from './AppShell.tsx'
 
 const rootRoute = createRootRoute({
-  component: () => <Outlet />,
+  component: AppShell,
 })
 
 const indexRoute = createRoute({
