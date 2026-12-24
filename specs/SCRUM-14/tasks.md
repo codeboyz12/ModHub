@@ -38,7 +38,7 @@
         Covers R13 R14   Role backend   Size M   Needs T11   Jira SCRUM-42
         Done when the first run on `main` shows the staging URL in the job summary, the smoke step sees `version` equal to the commit SHA, `test_deploy_needs_every_other_job` passes, and ADR 0004 is committed
 [ ] T13 Show the logo only to visitors and add ตาราง to the public links
-        Covers R8 R15 R16 R17   Role frontend  Size S   Needs T9   Jira: needs a new subtask, SCRUM-40 is Done
+        Covers R8 R15 R16 R17   Role frontend  Size S   Needs T9   Jira SCRUM-152
         Done when `AppShell.test.tsx` passes for a visitor, student, instructor and admin
         Figma: top bar of a signed-in user https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-2132
 
