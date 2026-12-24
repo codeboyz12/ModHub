@@ -73,6 +73,8 @@ def test_reports_applied_count(empty_database_url: str) -> None:
 
 def test_single_head() -> None:
     # Two migrations written in parallel on the same parent give two heads, and
-    # `alembic upgrade head` refuses to run. Rebase the newer one onto the current head.
+    # `alembic upgrade head` refuses to run. The same happens when both took the same
+    # number, such as 0002. Whoever merges second rebases theirs onto the current head
+    # and gives it the next number.
     heads = ScriptDirectory.from_config(alembic_config()).get_heads()
     assert len(heads) == 1, f"expected one migration head, found {heads}"
