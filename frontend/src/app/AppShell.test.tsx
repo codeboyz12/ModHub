@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
-import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import { MOCK_USERS, createCurrentUserHandler } from '../features/auth/handlers.ts'
 import type { CurrentUser } from '../features/auth/index.ts'
 import { server } from '../mocks/server.ts'
@@ -31,11 +31,16 @@ async function renderAppShell(user: CurrentUser | null) {
 }
 
 describe('AppShell', () => {
+  afterEach(() => {
+    window.sessionStorage.clear()
+  })
+
   it('R8: anonymous sees the login link and public links only', async () => {
     const { nav } = await renderAppShell(null)
 
     const loginLink = await screen.findByRole('link', { name: 'เข้าสู่ระบบ' })
     expect(loginLink).toHaveAttribute('href', '/api/auth/login')
+    expect(screen.queryByRole('button', { name: 'ออกจากระบบ' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ModHub' })).toHaveAttribute('href', '/search')
 
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toHaveAttribute(
@@ -52,6 +57,7 @@ describe('AppShell', () => {
     const { nav } = await renderAppShell(MOCK_USERS.student)
 
     expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'ModHub' })).toHaveAttribute('href', '/search')
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
@@ -75,6 +81,7 @@ describe('AppShell', () => {
     const { nav } = await renderAppShell(MOCK_USERS.instructor)
 
     expect(await screen.findByText(MOCK_USERS.instructor.name)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toHaveAttribute(
@@ -97,6 +104,7 @@ describe('AppShell', () => {
     const { nav } = await renderAppShell(MOCK_USERS.admin)
 
     expect(await screen.findByText(MOCK_USERS.admin.name)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toHaveAttribute(
@@ -107,5 +115,39 @@ describe('AppShell', () => {
     expect(within(nav).queryByRole('link', { name: 'ตารางเรียน' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'วิชาที่สอน' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'ผลตอบรับ' })).not.toBeInTheDocument()
+  })
+
+  it('SCRUM-16 R14: clicking logout returns to the public menu and login link', async () => {
+    window.sessionStorage.setItem('modhub_mock_role', 'student')
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+    const history = createMemoryHistory({ initialEntries: ['/search'] })
+    const router = createAppRouter(history)
+    await router.load()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    const nav = screen.getByRole('navigation', { name: 'เมนูหลัก' })
+    expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'รายการที่สนใจ' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'ตารางเรียน' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'ออกจากระบบ' }))
+
+    expect(
+      await screen.findByRole('link', { name: 'เข้าสู่ระบบ' }),
+    ).toHaveAttribute('href', '/api/auth/login')
+    expect(screen.queryByText(MOCK_USERS.student.name)).not.toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'รายการที่สนใจ' })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'ตารางเรียน' })).not.toBeInTheDocument()
+    expect(window.sessionStorage.getItem('modhub_mock_role')).toBeNull()
   })
 })

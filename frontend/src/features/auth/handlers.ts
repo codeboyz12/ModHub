@@ -87,4 +87,12 @@ export const authHandlers = [
     }
     return HttpResponse.json(user)
   }),
+
+  http.post('*/api/auth/logout', () => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(MOCK_ROLE_STORAGE_KEY)
+      // Once PR #35 (SCRUM-16/T6) merges into main, also clear its mock account key here.
+    }
+    return new Response(null, { status: 204 })
+  }),
 ]
