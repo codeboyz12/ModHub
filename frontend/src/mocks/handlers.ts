@@ -1,4 +1,5 @@
 import { HttpResponse, http } from 'msw'
+import { authHandlers } from '../features/auth/handlers.ts'
 import { searchHandlers } from './search.ts'
 
 export const handlers = [
@@ -9,6 +10,7 @@ export const handlers = [
       version: 'mock',
     }),
   ),
+  ...authHandlers,
   ...searchHandlers,
 ]
 
