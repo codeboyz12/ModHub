@@ -85,6 +85,9 @@ describe('CourseDetailPage', () => {
     expect(screen.getByText('4.5 (12 รีวิว)')).toBeInTheDocument()
     expect(screen.getByText('MTH')).toBeInTheDocument()
 
+    // Hero instructor summary indicates additional instructors across sections
+    expect(screen.getByText('สมชาย ตัวอย่าง (+อีก 1 ท่าน)')).toBeInTheDocument()
+
     // Multi-paragraph detail preserves newline breaks (SCRUM-57)
     const description = screen.getByText(/การวิเคราะห์ข้อมูลเชิงสถิติ/)
     expect(description.textContent).toContain('\n\n')

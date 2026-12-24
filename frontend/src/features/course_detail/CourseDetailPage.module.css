@@ -324,7 +324,7 @@
 
 .retryButton {
   border: 0;
-  background: var(--color-orange-dark, #a8400f);
+  background: var(--color-orange, #ff641d);
   color: var(--color-white, #ffffff);
 }
 

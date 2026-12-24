@@ -81,8 +81,19 @@ export function CourseDetailPage({
     course.average_rating === null
       ? 'ยังไม่มีรีวิว'
       : `${course.average_rating.toFixed(1)} (${course.review_count} รีวิว)`
-  const firstSection = course.sections[0]
-  const instructorSummary = firstSection?.instructor_name ?? 'ยังไม่ระบุผู้สอน'
+  const instructors = Array.from(
+    new Set(
+      course.sections
+        .map((section) => section.instructor_name?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  )
+  const instructorSummary =
+    instructors.length === 0
+      ? 'ยังไม่ระบุผู้สอน'
+      : instructors.length === 1
+        ? instructors[0]
+        : `${instructors[0]} (+อีก ${instructors.length - 1} ท่าน)`
   const scheduleSummary = formatSectionSummary(course.sections)
   const detailText = course.detail?.trim() ?? ''
 
