@@ -15,10 +15,10 @@ async function openFilters(path: string) {
 
 describe('SearchFilters', () => {
   it.each([
-    ['MTH', { dept: 'MTH' }],
-    ['จันทร์', { day: 1 }],
-    ['บ่าย (12:30 - 16:30)', { time: '12:30-16:30' }],
-    ['เย็น (16:30 เป็นต้นไป)', { time: '16:30-23:59' }],
+    ['MTH', { dept: ['MTH'] }],
+    ['จันทร์', { day: [1] }],
+    ['บ่าย (12:30 - 16:30)', { time: ['12:30-16:30'] }],
+    ['เย็น (16:30 เป็นต้นไป)', { time: ['16:30-23:59'] }],
   ])('puts the choice %s in the URL on save', async (name, search) => {
     const router = await openFilters('/search')
     click(name)
@@ -33,31 +33,54 @@ describe('SearchFilters', () => {
     const router = await openFilters('/search?day=1')
     click('อังคาร')
     click('กลับ')
-    expect(router.state.location.search).toEqual({ day: 1 })
+    expect(router.state.location.search).toEqual({ day: [1] })
     expect(screen.getByRole('button', { name: 'เอาตัวกรอง จันทร์ ออก' })).toBeInTheDocument()
   })
 
-  it('keeps one choice per filter and removes it on a second click', async () => {
-    await openFilters('/search?day=1')
-    const chip = (name: string) => screen.getByRole('button', { name })
+  it('puts two values of one filter in the URL and shows a tag for each', async () => {
+    const router = await openFilters('/search')
+    click('พุธ')
+    click('จันทร์')
+    click('บันทึก')
+    await waitFor(() => expect(router.state.location.search).toEqual({ day: [1, 3] }))
+    click('เอาตัวกรอง จันทร์ ออก')
+    await waitFor(() => expect(router.state.location.search).toEqual({ day: [3] }))
+    expect(screen.getByRole('button', { name: 'เอาตัวกรอง พุธ ออก' })).toBeInTheDocument()
+  })
+
+  it('removes a choice on a second click, and every choice of a filter with ทั้งหมด', async () => {
+    await openFilters('/search?day=1&day=2&day=3')
+    const pressed = () =>
+      within(screen.getByRole('group', { name: 'วันที่เรียน' }))
+        .getAllByRole('button', { pressed: true })
+        .map((chip) => chip.textContent)
+    expect(pressed()).toEqual(['จันทร์', 'อังคาร', 'พุธ'])
     click('อังคาร')
-    expect(chip('อังคาร')).toHaveAttribute('aria-pressed', 'true')
-    expect(chip('จันทร์')).toHaveAttribute('aria-pressed', 'false')
-    click('อังคาร')
-    expect(chip('อังคาร')).toHaveAttribute('aria-pressed', 'false')
+    expect(pressed()).toEqual(['จันทร์', 'พุธ'])
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'วันที่เรียน' })).getByRole('button', {
+        name: 'ทั้งหมด',
+      }),
+    )
+    expect(pressed()).toEqual(['ทั้งหมด'])
+  })
+
+  it('finds the courses that match any of the chosen days', async () => {
+    await renderApp('/search?day=2&day=5')
+    expect(await screen.findByText('พบ 2 วิชา')).toBeInTheDocument()
   })
 
   it('sends the keyword and every filter together', async () => {
-    let sent: Record<string, string> = {}
+    let sent = ''
     server.use(
       http.get('*/api/courses/search', ({ request }) => {
-        sent = Object.fromEntries(new URL(request.url).searchParams)
+        sent = decodeURIComponent(new URL(request.url).search)
         return HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0 })
       }),
     )
-    await renderApp('/search?q=graph&dept=MTH&day=2&time=08:30-12:30')
+    await renderApp('/search?q=graph&dept=MTH&day=2&day=4&time=08:30-12:30')
     await waitFor(() =>
-      expect(sent).toEqual({ q: 'graph', dept: 'MTH', day: '2', time: '08:30-12:30' }),
+      expect(sent).toBe('?q=graph&dept=MTH&day=2&day=4&time=08:30-12:30'),
     )
   })
 
@@ -67,8 +90,8 @@ describe('SearchFilters', () => {
     await waitFor(() =>
       expect(router.state.location.search).toEqual({
         q: 'graph',
-        dept: 'MTH',
-        time: '08:30-12:30',
+        dept: ['MTH'],
+        time: ['08:30-12:30'],
       }),
     )
     click('ตัวกรอง')
@@ -79,9 +102,10 @@ describe('SearchFilters', () => {
   })
 
   it('ignores filter values it does not offer', async () => {
-    await renderApp('/search?q=graph&day=9&time=morning')
+    await renderApp('/search?q=graph&day=9&day=2&time=morning')
     expect(await screen.findByText('พบ 1 วิชา')).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'ตัวกรองที่เลือก' })).not.toBeInTheDocument()
+    const tags = within(screen.getByRole('group', { name: 'ตัวกรองที่เลือก' }))
+    expect(tags.getAllByRole('button')).toHaveLength(1)
   })
 
   it('offers a retry when the departments do not load', async () => {

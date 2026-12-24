@@ -93,13 +93,15 @@ function matches(course: CourseCard, q: string) {
     .every((word) => text.includes(word))
 }
 
-// Day and time must hold for the same section, and the section must lie inside the time range.
-function sectionMatches(section: Section, day: string | null, time: string | null) {
-  const [from, to] = time?.split('-') ?? ['00:00', '23:59']
+// Day and time must hold for the same section: one of the days, and inside one of the time ranges.
+function sectionMatches(section: Section, days: string[], times: string[]) {
+  const inside = (range: string) => {
+    const [from, to] = range.split('-')
+    return section.start_time >= from && section.end_time <= to
+  }
   return (
-    (!day || section.day_of_week === Number(day)) &&
-    section.start_time >= from &&
-    section.end_time <= to
+    (days.length === 0 || days.includes(String(section.day_of_week))) &&
+    (times.length === 0 || times.some(inside))
   )
 }
 
@@ -113,14 +115,14 @@ export const searchHandlers = [
     const query = new URL(request.url).searchParams
     const limit = Number(query.get('limit') ?? 20)
     const offset = Number(query.get('offset') ?? 0)
-    const dept = query.get('dept')
+    const depts = query.getAll('dept')
     const found = courses
       .filter((course) => matches(course, query.get('q') ?? ''))
-      .filter((course) => !dept || course.department === dept)
+      .filter((course) => depts.length === 0 || depts.includes(course.department))
       .map((course) => ({
         ...course,
         sections: course.sections.filter((section) =>
-          sectionMatches(section, query.get('day'), query.get('time')),
+          sectionMatches(section, query.getAll('day'), query.getAll('time')),
         ),
       }))
       .filter((course) => course.sections.length > 0)
