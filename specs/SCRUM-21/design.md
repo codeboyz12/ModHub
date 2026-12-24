@@ -10,6 +10,7 @@ Answers this design is built on (2026-12-23):
 | Q6 response time | (a) 300 ms p95 on the seeded data | T6 |
 | Q7 ranking | (a) exact code, then prefix, then substring, then instructor name | T3 |
 | Q5 multi-select | changed 2026-12-24: several values per filter, OR within a filter, AND across filters | T1, T2, T8, T11 |
+| Q8 time filter | (c) presets fill in a range the student can change; touching ranges become one | T13 |
 
 SCRUM-19 Q9 is answered (a): a signed-in student sees only the courses open to their programme. T11 puts this in the contract and T12 adds it to the query. T11 also lets `dept`, `day` and `time` take several values (Q5).
 
@@ -38,6 +39,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 | `src/app/router.tsx` | `/search` shows the page and checks its URL parameters | T7 |
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
 | `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, several choices each, as chips like the Figma file | T8 |
+| `src/features/search/SearchFilters.tsx`, `searchParams.ts`, `timeRanges.ts` | Adjustable time ranges, joining of ranges, any valid range in the URL | T13 |
 | `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
 
@@ -68,7 +70,21 @@ Matching rules:
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
-The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. A section must lie inside one range, so one that crosses 12:30 or 16:30 appears in no range, even when both ranges around it are chosen.
+The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59.
+
+The presets are a shortcut for a range the student can change (Q8, R16, R17). All of this happens in the frontend, before the request:
+- Ranges that touch or overlap are joined. Morning + Afternoon sends `time=08:30-16:30`; Morning + Evening stays two ranges.
+- Each chosen range shows a start and an end in steps of 30 minutes, and a way to remove it. The end list only offers times after the start, and its last value is 23:59.
+- A preset looks chosen while its whole range is inside a chosen range. Choosing it again removes the range it is in, and the other presets inside that range stay chosen.
+- The page URL holds the joined ranges. Any valid `HH:MM-HH:MM` with its start before its end is kept; anything else is dropped.
+
+| Section | Found with |
+|---|---|
+| 08:00-11:00 | Morning, with the start changed to 08:00 |
+| 11:00-14:00 | Morning + Afternoon |
+| 16:00-19:00 | Afternoon + Evening |
+
+**The backend and the contract do not change.** A section must still lie inside one of the ranges sent, and T1 and T2 accept any valid range, not only the three presets.
 
 ## 4. Data
 
@@ -103,6 +119,8 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 | R2 | `backend/tests/search/test_keyword.py` (code, Thai name, English name in any case, instructor, wildcard characters, ranking) | integration | T3 |
 | R3 | `backend/tests/search/test_filters.py` (each filter, several values of one filter, two filters together, day and time on one section, stable paging, total) | integration | T2 |
 | R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL, two values of one filter both reach it) | component | T8 |
+| R16 | `frontend/src/features/search/timeRanges.test.ts` (touching and overlapping ranges join, separate ranges stay, removing a preset) | unit | T13 |
+| R16, R17 | `SearchFilters.test.tsx` (Morning + Afternoon sends one range, a changed start reaches the URL and the request) | component | T13 |
 | R3 | `backend/tests/courses/test_departments.py` (only departments with a course, sorted) | integration | T5 |
 | R4 | `test_keyword.py::test_keyword_and_filters_together` | integration | T3 |
 | R5 | `test_search_api.py::test_items_match_course_card` | integration | T4 |
@@ -121,13 +139,17 @@ AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to
 
 1. **PyThaiNLP word splitting in Sprint 1** (architecture §4). Rejected for now: it is a new dependency, and splitting can miss a partly typed word. Substring matching finds it. Reconsider with SCRUM-23.
 2. **Similarity ranking with `pg_trgm`.** Rejected for now (Q7): harder to explain at UAT. The trigram indexes still speed up substring matching.
-3. **Search while typing.** Rejected: more requests and no requirement asks for it. The search runs on submit.
+3. **Filter by start time only** (Q8 a). Rejected by the team: 11:00-14:00 would count as a morning class for a student who is only free until 12:30.
+4. **Join touching ranges in the backend.** Rejected: it changes the contract, and an API caller can already send the joined range.
+5. **Search while typing.** Rejected: more requests and no requirement asks for it. The search runs on submit.
 
 ## 9. Risks and open items
 
 - **The 300 ms test may be unstable on a CI runner.** If it is, report it. Do not loosen it.
 - **Differs from the architecture (accepted 2026-12-23):** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. T3 updates both sections.
 - **`GET /courses/departments` is not filtered by programme.** With one department in the pilot this changes nothing.
-- **The three time ranges of §3 come from the Figma file.** No requirement names them: confirm with the Product Owner, also that a section crossing two ranges, such as 11:00-14:00, is found only without the time filter, even when Morning and Afternoon are both chosen.
+- **Figma has no design for changing a time range.** T13 needs one, or the frontend lead approves the screen in the pull request.
+- **Until T13 merges, T8 alone does not find a section that crosses two presets.** T13 should follow T8 in the same sprint.
+- **An 08:00 class needs one more step.** Morning starts at 08:30 as in Figma, so the student changes the start to 08:00. Check the presets against the real timetable of the Mathematics department.
 - **T10 may need new Python packages.** Run the spike outside `backend/pyproject.toml`; only the ADR is merged. Adding the chosen package belongs to SCRUM-22 (Ask first).
 - **T8 and T9 both edit `SearchPage.tsx`.** T7 creates it with a place for each, so the conflicts stay small.
