@@ -148,7 +148,6 @@ AC4 is the T10 spike. Acceptance tests in `tests/acceptance/SCRUM-21/` belong to
 - **The 300 ms test may be unstable on a CI runner.** If it is, report it. Do not loosen it.
 - **Differs from the architecture (accepted 2026-12-23):** `docs/architecture.md` §3.4 and §4 say keyword search uses PyThaiNLP tokens. T3 updates both sections.
 - **`GET /courses/departments` is not filtered by programme.** With one department in the pilot this changes nothing.
-- **Figma has no design for changing a time range, and it will not get one** (frontend lead, 2026-12-24). T13 designs this part in code with the colours, type and sizes of the filter screen, and the frontend lead checks it with `npm run dev:mock`.
 - **Until T13 merges, T8 alone does not find a section that crosses two presets.** T13 should follow T8 in the same sprint.
 - **An 08:00 class needs one more step.** Morning starts at 08:30 as in Figma, so the student changes the start to 08:00. Check the presets against the real timetable of the Mathematics department.
 - **T10 may need new Python packages.** Run the spike outside `backend/pyproject.toml`; only the ADR is merged. Adding the chosen package belongs to SCRUM-22 (Ask first).
