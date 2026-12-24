@@ -81,7 +81,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 | Review guard | `review_guard.py` | Profanity filter (Thai and English) and passed course check |
 | Scheduler | `scheduler.py` | Daily jobs: registrar sync and embedding generation |
 
-Plus `config.py` (settings from environment variables), `db.py` (database session), `errors.py` (domain errors and the RFC 9457 problem documents of every error response) and `validation.py` (shared request-parameter types and the conversion of invalid input to `invalid_params`).
+Plus `config.py` (settings from environment variables), `db.py` (database session), `errors.py` (domain errors and the RFC 9457 problem documents of every error response), `validation.py` (shared request-parameter types and the conversion of invalid input to `invalid_params`) and `request_log.py` (one JSON log line per request with a server-made request id, never the query string or any user data).
 
 ### 3.5 Data layer
 - One PostgreSQL database with the pgvector and pg_trgm extensions, one volume.
