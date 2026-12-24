@@ -4,8 +4,13 @@
 `CsvError` for the first bad row. Rows are read and checked one at a time, so a problem further
 down the file never hides an earlier one.
 
-Row numbers are CSV rows as a spreadsheet shows them, with the header as row 1: a quoted value
-over several lines is one row, and a blank row is skipped but still counted.
+Row numbers are CSV rows as a spreadsheet shows them: a quoted value over several lines is one
+row, and a blank row is skipped but still counted, before the header too. The header is the first
+row that is not blank.
+
+A NUL character in any value is reported before any other rule of the row. Every value goes
+through `thai_text.normalize`, except `instructor_id`, which is only trimmed, and `detail`, which
+keeps its line breaks.
 
 Error messages name the column, never a value from the file: an unknown header can be a data
 row of a file without a header, and `instructor_id` must never be printed (design §6).
@@ -53,6 +58,7 @@ MAX_CREDITS = 32767  # smallint in docs/erd.md; the contract sets minimum 0
 # [0-9] and not \d or str.isdigit(): those accept Thai digits and superscripts.
 _WHOLE_NUMBER = re.compile("[0-9]{1,5}")
 _TIME = re.compile("([01][0-9]|2[0-3]):([0-5][0-9])")
+_LINE_BREAK = re.compile("\r\n|\r|\n")
 # Bytes that are not UTF-8 decode to these with errors="surrogateescape".
 _NOT_UTF8 = re.compile("[\udc80-\udcff]")
 
@@ -95,23 +101,26 @@ def read_csv(path: Path, *, known_instructor_ids: AbstractSet[str]) -> list[Sect
 
     first = next(records, None)
     if first is None:
-        raise CsvError(1, "no header")
-    header = [name.strip() for name in first[1]]
+        raise CsvError(1, "file is empty")
+    header_row, header_cells = first
+    header = [name.strip() for name in header_cells]
     for column in COLUMNS:
         if column not in header:
-            raise CsvError(1, f"missing column {column}")
+            raise CsvError(header_row, f"missing column {column}")
     if len(header) != len(COLUMNS):
-        raise CsvError(1, "unknown or duplicate column")
+        raise CsvError(header_row, "unknown or duplicate column")
 
     rows: list[SectionRow] = []
     courses: dict[str, SectionRow] = {}
     sections: dict[tuple[str, str], int] = {}
     for row, cells in records:
-        if all(not cell.strip() for cell in cells):
-            continue
         if len(cells) != len(header):
             raise CsvError(row, "wrong number of values")
-        section = _parse(row, dict(zip(header, cells, strict=True)), known_instructor_ids)
+        values = dict(zip(header, cells, strict=True))
+        for column, value in values.items():
+            if "\x00" in value:
+                raise CsvError(row, f"{column} contains a NUL character")
+        section = _parse(row, values, known_instructor_ids)
 
         course = courses.setdefault(section.code, section)
         for column in COURSE_COLUMNS:
@@ -124,12 +133,12 @@ def read_csv(path: Path, *, known_instructor_ids: AbstractSet[str]) -> list[Sect
         rows.append(section)
 
     if not rows:
-        raise CsvError(2, "no data rows")
+        raise CsvError(header_row + 1, "no data rows")
     return rows
 
 
 def _records(text: str) -> Iterator[tuple[int, list[str]]]:
-    """Yield (row number, cells) one CSV row at a time."""
+    """Yield (row number, cells) one CSV row at a time, skipping blank rows but counting them."""
     # strict: an unclosed quote is an error, not two rows silently joined into one.
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     row = 0
@@ -144,12 +153,14 @@ def _records(text: str) -> Iterator[tuple[int, list[str]]]:
         row += 1
         if any(_NOT_UTF8.search(cell) for cell in cells):
             raise CsvError(row, "file is not UTF-8")
-        yield row, cells
+        if any(cell.strip() for cell in cells):
+            yield row, cells
 
 
 def _parse(row: int, values: dict[str, str], known_instructor_ids: AbstractSet[str]) -> SectionRow:
     # instructor_id must match users.external_id exactly, so it is only trimmed.
     text = {column: normalize(value) for column, value in values.items()}
+    text["detail"] = _normalize_detail(values["detail"])
     instructor_id = values["instructor_id"].strip() or None
 
     for column in REQUIRED:
@@ -188,6 +199,21 @@ def _parse(row: int, values: dict[str, str], known_instructor_ids: AbstractSet[s
         start_time=start_time,
         end_time=end_time,
     )
+
+
+def _normalize_detail(value: str) -> str:
+    """Normalise each line and keep the line breaks as \\n, with no run of blank lines.
+
+    Only \\r\\n, \\r and \\n break a line: other separators such as U+2028 become spaces.
+    """
+    lines: list[str] = []
+    for line in _LINE_BREAK.split(value):
+        line = normalize(line)
+        if line or (lines and lines[-1]):
+            lines.append(line)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines)
 
 
 def _whole_number(value: str, low: int, high: int) -> int | None:

@@ -178,7 +178,89 @@ def test_normalises_text_columns(tmp_path: Path) -> None:
     path = write(tmp_path, table(make_row(name_th="  กําลัง\u200b  สอง ", detail="ก\nข")))
     row = read(path)[0]
     assert row.name_th == "กำลัง สอง"
-    assert row.detail == "ก ข"
+    assert row.detail == "ก\nข"
+
+
+# --- detail keeps its line breaks ------------------------------------------------
+
+
+def test_detail_keeps_line_breaks_and_normalises_each_line(tmp_path: Path) -> None:
+    detail = "\n \u200b\n  บทที่\u200b 1   เวกเตอร์ \n\n\n\u200b \n  บทที่ 2 กําหนดค่า\n\n "
+    path = write(tmp_path, table(make_row(detail=detail)))
+    assert read(path)[0].detail == "บทที่ 1 เวกเตอร์\n\nบทที่ 2 กำหนดค่า"
+
+
+@pytest.mark.parametrize("newline", ["\r\n", "\r", "\n"])
+def test_detail_line_breaks_become_newline(tmp_path: Path, newline: str) -> None:
+    path = write(tmp_path, table(make_row(detail=f"ก{newline}ข{newline}{newline}ค")))
+    assert read(path)[0].detail == "ก\nข\n\nค"
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029", "\x0b", "\x0c", "\x85"])
+def test_other_line_separators_in_detail_become_spaces(tmp_path: Path, separator: str) -> None:
+    path = write(tmp_path, table(make_row(detail=f"ก{separator}ข")))
+    assert read(path)[0].detail == "ก ข"
+
+
+def test_detail_of_only_blank_lines_is_empty(tmp_path: Path) -> None:
+    path = write(tmp_path, table(make_row(detail="\r\n \u200b\n\n\t")))
+    assert read(path)[0].detail is None
+
+
+def test_other_text_columns_stay_on_one_line(tmp_path: Path) -> None:
+    path = write(tmp_path, table(make_row(name_th="ก\nข", name_en="A\r\nB", code="MTH\n101")))
+    row = read(path)[0]
+    assert (row.name_th, row.name_en, row.code) == ("ก ข", "A B", "MTH 101")
+
+
+def test_detail_line_breaks_count_when_rows_of_a_course_agree(tmp_path: Path) -> None:
+    path = write(tmp_path, table(make_row(detail="ก\nข"), make_row(section_no="2", detail="ก ข")))
+    assert str(error_of(path)) == "row 3: detail differs from row 2"
+
+
+def test_detail_newline_styles_agree(tmp_path: Path) -> None:
+    path = write(
+        tmp_path, table(make_row(detail="ก\r\nข"), make_row(section_no="2", detail="ก\nข "))
+    )
+    assert len(read(path)) == 2
+
+
+# --- NUL characters ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("column", COLUMNS)
+def test_nul_in_any_column_is_an_error(tmp_path: Path, column: str) -> None:
+    path = write(tmp_path, table(make_row(**{column: make_row()[column] + "\x00"})))
+    error = error_of(path)
+    assert str(error) == f"row 2: {column} contains a NUL character"
+    assert_no_value_leaks(error)
+
+
+@pytest.mark.parametrize("column", REQUIRED)
+def test_nul_is_reported_before_the_rules_of_its_column(tmp_path: Path, column: str) -> None:
+    path = write(tmp_path, table(make_row(**{column: "\x00"})))
+    assert str(error_of(path)) == f"row 2: {column} contains a NUL character"
+
+
+def test_nul_is_reported_before_the_rules_of_other_columns(tmp_path: Path) -> None:
+    path = write(tmp_path, table(make_row(code="", credits="x", detail="ก\x00")))
+    assert str(error_of(path)) == "row 2: detail contains a NUL character"
+
+
+def test_nul_in_instructor_id_is_reported_before_the_instructor_check(tmp_path: Path) -> None:
+    path = write(tmp_path, table(make_row(instructor_id=f"\x00{SECRET_ID}")))
+    error = error_of(path, known=frozenset())
+    assert str(error) == "row 2: instructor_id contains a NUL character"
+    assert_no_value_leaks(error)
+
+
+def test_first_column_with_nul_in_file_order_is_reported(tmp_path: Path) -> None:
+    row = make_row(name_th="ก\x00", end_time="12:00\x00")
+    assert str(error_of(write(tmp_path, table(row)))) == ("row 2: name_th contains a NUL character")
+    reversed_file = table(row, header=list(reversed(COLUMNS)))
+    assert str(error_of(write(tmp_path, reversed_file))) == (
+        "row 2: end_time contains a NUL character"
+    )
 
 
 @pytest.mark.parametrize("credits", ["0", "32767"])
@@ -248,7 +330,35 @@ def test_instructor_id_is_not_normalised(tmp_path: Path) -> None:
 
 
 def test_empty_file(tmp_path: Path) -> None:
-    assert str(error_of(write(tmp_path, ""))) == "row 1: no header"
+    assert str(error_of(write(tmp_path, ""))) == "row 1: file is empty"
+
+
+def test_file_of_only_blank_rows(tmp_path: Path) -> None:
+    text = "\r\n" + "," * (len(COLUMNS) - 1) + "\r\n \t \r\n"
+    assert str(error_of(write(tmp_path, text))) == "row 1: file is empty"
+
+
+BLANK_ROWS = "\r\n" + "," * (len(COLUMNS) - 1) + "\r\n"  # rows 1 and 2
+
+
+def test_blank_rows_before_the_header_are_skipped_but_counted(tmp_path: Path) -> None:
+    path = write(tmp_path, BLANK_ROWS + table(make_row(), make_row(section_no="2")))
+    assert [r.row for r in read(path)] == [4, 5]
+
+
+def test_missing_column_uses_the_header_row(tmp_path: Path) -> None:
+    path = write(tmp_path, BLANK_ROWS + table(make_row(), header=COLUMNS[:-1]))
+    assert str(error_of(path)) == "row 3: missing column end_time"
+
+
+def test_unknown_column_uses_the_header_row(tmp_path: Path) -> None:
+    path = write(tmp_path, BLANK_ROWS + table(make_row(), header=COLUMNS + ["room"]))
+    assert str(error_of(path)) == "row 3: unknown or duplicate column"
+
+
+def test_no_data_rows_is_the_row_after_the_header(tmp_path: Path) -> None:
+    path = write(tmp_path, BLANK_ROWS + table() + BLANK_ROWS)
+    assert str(error_of(path)) == "row 4: no data rows"
 
 
 def test_header_only(tmp_path: Path) -> None:
@@ -465,6 +575,8 @@ BAD_FILES: dict[str, Callable[[], str]] = {
     "disagree": lambda: table(make_row(), make_row(section_no="2", name_th=SECRET_ID)),
     "duplicate": lambda: table(make_row(), make_row()),
     "too long": lambda: table(make_row(detail=SECRET_ID * 20000)),
+    "nul": lambda: table(make_row(name_th="วิชาลับเฉพาะ\x00")),
+    "nul in instructor_id": lambda: table(make_row(instructor_id=SECRET_ID + "\x00")),
 }
 
 

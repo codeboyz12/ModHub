@@ -69,8 +69,10 @@ UTF-8 with or without BOM, one row per section. Course columns repeat on each of
 - `day_of_week` is 1 to 7 and times are `HH:MM`, as in the contract. `end_time` must be after `start_time`.
 - `credits` is a whole number from 0 to 32767 (contract minimum 0, `smallint` in the ERD). `credits` and `day_of_week` take only the digits 0 to 9: no Thai digits, signs or decimals.
 - The columns may come in any order. An unknown or repeated column is an error.
-- The file needs at least one data row. A blank row is skipped.
-- Every value except `instructor_id` goes through `thai_text.normalize`, `detail` included, so line breaks in `detail` become single spaces. A required value that is empty after this is missing. `instructor_id` is only trimmed, because it must match `users.external_id` exactly.
+- The file needs at least one data row. A blank row (every value empty or spaces) is skipped, before the header too. The header is the first row that is not blank.
+- No value may contain a NUL character (`\x00`), `instructor_id` included.
+- Every value except `instructor_id` and `detail` goes through `thai_text.normalize`, so it is one line. A required value that is empty after this is missing. `instructor_id` is only trimmed, because it must match `users.external_id` exactly.
+- `detail` keeps its line breaks. `\r\n`, `\r` and `\n` break a line, and the result uses `\n` only. Each line goes through `thai_text.normalize`, so other separators such as U+2028 become spaces. A run of blank lines becomes one blank line, and blank lines at the start and end are removed. A `detail` with nothing left is empty.
 - In `programmes`, spaces around each code, empty codes and repeated codes are ignored.
 - The rows of one course must agree on `name_th`, `name_en`, `detail`, `department`, `credits` and `programmes` (compared after normalising, `programmes` as a set).
 - A section (`code` and `section_no`) may appear only once in the file.
@@ -98,19 +100,20 @@ Import rules:
 |---|---|---|
 | R5 | no such course | 404 `course_not_found` |
 | R5 | `course_id` is not a positive integer | 400 `validation_error` |
-| R8 | a required column is missing | exit code 1, names the column, nothing written |
+| R8 | a required column is missing | exit code 1, the header row, names the column, nothing written |
 | R8 | a value cannot be read, or two rows of a course disagree | exit code 1, first bad row number and the reason, nothing written |
 | R8 | `instructor_id` is not a known instructor | the same, as an invalid row |
-| R8 | the file is empty | exit code 1, row 1, nothing written |
-| R8 | a column is unknown or repeated | exit code 1, row 1, does not name the column, nothing written |
-| R8 | the header has no data row after it | exit code 1, row 2, nothing written |
+| R8 | the file is empty or has only blank rows | exit code 1, `row 1: file is empty`, nothing written |
+| R8 | a column is unknown or repeated | exit code 1, the header row, does not name the column, nothing written |
+| R8 | the header has no data row after it | exit code 1, the header row + 1, nothing written |
+| R8 | a value contains a NUL character | exit code 1, that row, names the column (`<column> contains a NUL character`), never the value, nothing written |
 | R8 | a row is not UTF-8 (for example saved as TIS-620) | exit code 1, first such row, nothing written |
 | R8 | a row cannot be read as CSV: a quote is not closed, or a value is longer than 131072 characters | exit code 1, that row, nothing written |
 | R8 | a row has more or fewer values than the header | exit code 1, that row, nothing written |
 | R8 | `end_time` is not after `start_time` | exit code 1, that row, nothing written |
 | R8 | a section appears twice in the file | exit code 1, the second row, nothing written |
 
-Row numbers count from the header as row 1, as a spreadsheet shows them: a quoted value over several lines is one row, and a blank row is skipped but still counted. Rows are checked in order and the first bad row is reported. A missing column is reported before an unknown one. The message names the column, never the value: a file without a header has a data row where the header should be, so an unknown column is not named either.
+Row numbers count from the first row of the file as row 1, as a spreadsheet shows them: a quoted value over several lines is one row, and a blank row is skipped but still counted, before the header too. Rows are checked in order and the first bad row is reported. A missing column is reported before an unknown one. In a data row, the number of values is checked first, then every value for a NUL character, in the order of the file's columns, and only then the other rules of any column. The message names the column, never the value: a file without a header has a data row where the header should be, so an unknown column is not named either.
 
 `app/sync/csv_source.py` (T3) does not read the database. `read_csv` takes `known_instructor_ids` with no default, and T4 passes the instructor ids from `app.auth`, so the instructor check cannot be skipped by forgetting it.
 
