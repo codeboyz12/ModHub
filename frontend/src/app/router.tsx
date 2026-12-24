@@ -6,6 +6,7 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router'
+import { SearchPage, parseSearchParams } from '../features/search/index.ts'
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -22,7 +23,16 @@ const indexRoute = createRoute({
 const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/search',
-  component: () => <main>ค้นหาวิชา</main>,
+  validateSearch: parseSearchParams,
+  component: function SearchRoute() {
+    const navigate = searchRoute.useNavigate()
+    return (
+      <SearchPage
+        params={searchRoute.useSearch()}
+        onChange={(search) => void navigate({ search })}
+      />
+    )
+  },
 })
 
 const courseDetailRoute = createRoute({
