@@ -54,9 +54,13 @@ Menu (R6–R8, R15), as in Figma ([student](https://www.figma.com/design/ZB0FjVS
 |---|---|
 | Student | หน้าหลัก `/search`, ตาราง `/timetable`, รีวิว `/reviews`, Wishlist `/wishlist` |
 | Instructor | หน้าหลัก `/instructor/courses`, สถิติ `/instructor/stats`, เพิ่มรายวิชา `/instructor/courses/new`, การตอบกลับ `/instructor/feedback` |
-| Anonymous, admin | ค้นหาวิชา `/search` |
+| Anonymous, admin | ค้นหาวิชา `/search`, ตาราง `/timetable` |
 
-An instructor has no link to course search, but `/search` still opens for everyone, because the endpoint is public. A page that no story has built yet says "ยังไม่เปิดให้ใช้". Anonymous users also see a "เข้าสู่ระบบ" link to `/api/auth/login`. Signed-in users see their name. SCRUM-16 adds the logout button.
+An instructor has no link to course search, but `/search` still opens for everyone, because the endpoint is public. A page that no story has built yet says "ยังไม่เปิดให้ใช้".
+
+Top bar (R16, R17): a visitor sees the ModHub logo and a "เข้าสู่ระบบ" link to `/api/auth/login`. A signed-in user sees their name and no logo, as in Figma. While `GET /auth/me` is loading, the bar keeps its height and shows neither, so it does not flicker. SCRUM-16 adds the logout button next to the name.
+
+Without login a visitor can use search, course details and, from SCRUM-27, the timetable planner. The planner then cannot tell whether a course clashes with the visitor's real courses. The full list of what needs login is in GitHub issue #29; each later story puts its own part in its specification.
 
 ### Infrastructure
 | File | Change | Task |
@@ -183,6 +187,9 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R7 | same file, "instructor sees instructor links, no student link and no course search" | component | T9 |
 | R8 | same file, "anonymous sees the login link and public links only" | component | T9 |
 | R15 | same file, "admin sees public links only" | component | T9 |
+| R8, R15 | same file, the public links are ค้นหาวิชา and ตาราง | component | T13 |
+| R16 | same file, "a visitor sees the logo and the login link" | component | T13 |
+| R17 | same file, "a signed-in user sees their name and no logo" | component | T13 |
 | R9 | `backend/tests/shared/test_errors.py` (domain error, 404, 405, 500; `application/problem+json`; body validates against the contract `Problem` schema) | integration | T6 |
 | R10 | `backend/tests/shared/test_validation.py` (bad parameter → 400 naming it, value not echoed, handler body not run) | integration | T6 |
 | R11 | `backend/tests/shared/test_request_log.py` (one JSON line with the four fields; no query string; a raised exception is logged as 500) | integration | T7 |
@@ -190,7 +197,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R13 | First run of `deploy-staging` on `main`: job summary shows the URL, and the smoke step sees `version` = commit SHA. Recorded in the T12 pull request | manual | T12 |
 | R14 | `test_ci_workflow.py::test_deploy_needs_every_other_job`, `::test_deploy_only_on_push_to_main` | unit | T12 |
 
-Acceptance tests for R1–R15 belong to the tester, in `tests/acceptance/SCRUM-14/`. The CI `acceptance` job runs them and treats "no tests collected" as a pass.
+Acceptance tests for R1–R17 belong to the tester, in `tests/acceptance/SCRUM-14/`. The CI `acceptance` job runs them and treats "no tests collected" as a pass.
 
 ## 8. Alternatives considered
 
@@ -211,7 +218,7 @@ Needs approval (Ask first):
 
 Open items:
 - **Other stories' answers:** the 12 answers in §3 must be copied into the requirements of SCRUM-16, 19 and 21 by their owners (not in this pull request). The ERD columns of SCRUM-25 and SCRUM-30 use their suggested defaults, marked "proposed".
-- **Public pages:** the design treats search and course detail as public (R8). The Product Owner should confirm.
+- **Public pages:** search and course detail are public (R8). Confirmed in the team meeting of 2026-12-24 (GitHub issue #29).
 - **`/courses/departments`** is added so the SCRUM-21 department dropdown has data. It is not one of SCRUM-21's subtasks. Confirm with the SCRUM-21 owner.
 - **One meeting per section:** a section has one day and time. If registrar data has sections that meet twice a week, `sections` needs a child table. Check with the first CSV.
 - **No term column:** course `code` is unique. Several terms would need a term key.

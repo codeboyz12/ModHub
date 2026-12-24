@@ -37,13 +37,17 @@
 [ ] T12 Deploy to Render staging after CI passes on main   (Ask first: .github; needs Render services and secrets)
         Covers R13 R14   Role backend   Size M   Needs T11   Jira SCRUM-42
         Done when the first run on `main` shows the staging URL in the job summary, the smoke step sees `version` equal to the commit SHA, `test_deploy_needs_every_other_job` passes, and ADR 0004 is committed
+[ ] T13 Show the logo only to visitors and add ตาราง to the public links
+        Covers R8 R15 R16 R17   Role frontend  Size S   Needs T9   Jira: needs a new subtask, SCRUM-40 is Done
+        Done when `AppShell.test.tsx` passes for a visitor, student, instructor and admin
+        Figma: top bar of a signed-in user https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-2132
 
 Start together: T1, T3
 Parallel after T1: T2 (backend), T8 (frontend)
 Parallel after T4: T5, T6, T7
-After T4 and T8: T10. After T8: T9.
+After T4 and T8: T10. After T8: T9. After T9: T13.
 Frontend of SCRUM-16, 19 and 21 can start after T2 and T8, against MSW mocks.
 Critical path: T1 → T2 → T4 → T5 → T11 → T12 (T4 can be written while T2 is in review; only the merge waits)
 If T8 merges before T2, the T2 pull request also runs `npm run gen:api` and commits the regenerated types.
-Acceptance tests for R1 to R15: tester, in tests/acceptance/SCRUM-14/
-Branches: feat/SCRUM-14/T1 … feat/SCRUM-14/T12
+Acceptance tests for R1 to R17: tester, in tests/acceptance/SCRUM-14/
+Branches: feat/SCRUM-14/T1 … feat/SCRUM-14/T13
