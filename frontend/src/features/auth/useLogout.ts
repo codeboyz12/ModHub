@@ -22,12 +22,12 @@ export function useLogout() {
     onSuccess: () => {
       // Cancel in-flight reads so stale responses cannot repopulate signed-in data.
       void queryClient.cancelQueries()
-      // Remove all other cached queries (SCRUM-16 design §2) while keeping the
-      // ['auth', 'me'] entry attached so mounted observers like AppShell update immediately.
-      queryClient.removeQueries({
+      // Keep the ['auth', 'me'] entry attached so mounted observers like AppShell update immediately.
+      queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null)
+      // Reset all other cached queries (SCRUM-16 design §2) so active pages like /search refetch.
+      void queryClient.resetQueries({
         predicate: (query) => !isCurrentUserQuery(query.queryKey),
       })
-      queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null)
     },
   })
 }

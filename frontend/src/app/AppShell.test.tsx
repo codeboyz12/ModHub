@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MOCK_USERS, createCurrentUserHandler } from '../features/auth/handlers.ts'
 import type { CurrentUser } from '../features/auth/index.ts'
@@ -117,8 +118,20 @@ describe('AppShell', () => {
     expect(within(nav).queryByRole('link', { name: 'ผลตอบรับ' })).not.toBeInTheDocument()
   })
 
-  it('SCRUM-16 R14: clicking logout returns to the public menu and login link', async () => {
+  it('SCRUM-16 R14: clicking logout returns to the public menu, login link, and reloads search results', async () => {
     window.sessionStorage.setItem('modhub_mock_role', 'student')
+    server.use(
+      http.get('*/api/courses/search', () => {
+        const isSignedIn = window.sessionStorage.getItem('modhub_mock_role') !== null
+        return HttpResponse.json({
+          items: [],
+          total: isSignedIn ? 1 : 3,
+          limit: 20,
+          offset: 0,
+        })
+      }),
+    )
+
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -136,6 +149,7 @@ describe('AppShell', () => {
 
     const nav = screen.getByRole('navigation', { name: 'เมนูหลัก' })
     expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(await screen.findByText('พบ 1 วิชา')).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'รายการที่สนใจ' })).toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'ตารางเรียน' })).toBeInTheDocument()
 
@@ -144,6 +158,7 @@ describe('AppShell', () => {
     expect(
       await screen.findByRole('link', { name: 'เข้าสู่ระบบ' }),
     ).toHaveAttribute('href', '/api/auth/login')
+    expect(await screen.findByText('พบ 3 วิชา')).toBeInTheDocument()
     expect(screen.queryByText(MOCK_USERS.student.name)).not.toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: 'ค้นหาวิชา' })).toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'รายการที่สนใจ' })).not.toBeInTheDocument()
