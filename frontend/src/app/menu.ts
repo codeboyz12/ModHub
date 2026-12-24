@@ -1,8 +1,8 @@
+import navBookUrl from '../assets/nav-book.svg'
 import navCalendarUrl from '../assets/nav-calendar.svg'
 import navFeedbackUrl from '../assets/nav-feedback.svg'
 import navHeartUrl from '../assets/nav-heart.svg'
 import navHomeUrl from '../assets/nav-home.svg'
-import navStatsUrl from '../assets/nav-stats.svg'
 import type { Role } from '../features/auth/index.ts'
 
 export type MenuAudience = 'public' | 'student' | 'instructor'
@@ -29,7 +29,7 @@ export const MENU_ITEMS: readonly MenuItem[] = [
     to: '/instructor/courses',
     label: 'วิชาที่สอน',
     audience: 'instructor',
-    iconUrl: navStatsUrl,
+    iconUrl: navBookUrl,
   },
   {
     to: '/instructor/feedback',
