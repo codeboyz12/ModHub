@@ -1,17 +1,18 @@
 # SCRUM-21 [S1] ค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา
-Source: Jira SCRUM-21, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
+Source: Jira SCRUM-21, read 2026-12-20; acceptance criteria and SRCH-02 read again 2026-12-24. Sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-7 Search / Filter
 Scope change 2026-12-23: the courses are department electives, starting with the Mathematics department, not GenEd (`docs/architecture.md` §1). The subtasks below keep the Jira wording; the SRCH-13 spike tests on department electives. Which courses a student sees in the results was answered in SCRUM-19 Q9 (R14, R15).
 
 ## Acceptance criteria (as written)
-- AC1: มีช่องค้นหาและ dropdown กรอง department / day / time
+- AC1: มีช่องค้นหาและตัวกรอง department / day / time
 - AC2: แสดงผลเป็นการ์ดวิชา มี empty/loading state
 - AC3: Validate query params ได้
 - AC4: Spike: เลือก embedding model ภาษาไทยเสร็จ
+- AC5: นักศึกษาที่ login ค้นเจอเฉพาะวิชาที่สาขาตัวเองลงได้ คนอื่นเห็นทุกวิชา
 
 ## Subtasks (as written)
 - SRCH-01 (SCRUM-62) · Search bar (keyword / instructor name / natural-language query) — UI
-- SRCH-02 (SCRUM-63) · Filter dropdowns (department, day of week, time) — UI
+- SRCH-02 (SCRUM-63) · Filters (department, day of week, time) — UI
 - SRCH-03 (SCRUM-64) · Course result list using course card + empty / loading states — UI
 - SRCH-04 (SCRUM-65) · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic) — API
 - SRCH-05 (SCRUM-66) · Validate query params (string / date / time types) — Backend
@@ -36,8 +37,8 @@ Scope change 2026-12-23: the courses are department electives, starting with the
 | R11 | IF `mode` is not one of `keyword` or `semantic`, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `mode` as the invalid parameter. | AC3, SRCH-05 |
 | R12 | WHILE `mode` equals `semantic` but the semantic backend is not yet ready in S1, THE SYSTEM SHALL respond `501 Not Implemented` with a stable error code. | SRCH-04, AC4 |
 | R13 | THE SYSTEM SHALL maintain database indexes on the columns used by the filters (department, day_of_week, start_time, instructor) so the course-search endpoint responds within 300 ms (p95) on the seeded dataset. | SRCH-11 |
-| R14 | WHILE a student with a known programme is signed in, THE SYSTEM SHALL return only the courses open to that programme in search results. | SCRUM-19 Q9 |
-| R15 | WHILE no student with a known programme is signed in, THE SYSTEM SHALL return every course that matches the search. | SCRUM-19 Q9 |
+| R14 | WHILE a student with a known programme is signed in, THE SYSTEM SHALL return only the courses open to that programme in search results. | AC5, SCRUM-19 Q9 |
+| R15 | WHILE no student with a known programme is signed in, THE SYSTEM SHALL return every course that matches the search. | AC5, SCRUM-19 Q9 |
 
 ## Open questions
 ### Q1 Query param names and shapes

@@ -1,13 +1,14 @@
 # SCRUM-19 [S1] นักศึกษาเห็นข้อมูลวิชา GenEd/LNG และเปิดดูรายละเอียดแต่ละวิชาได้
-Source: Jira SCRUM-19, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
+Source: Jira SCRUM-19, read 2026-12-20; acceptance criteria read again 2026-12-24. Sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-6 Course Data
 Scope change 2026-12-23: the courses are department electives, starting with the Mathematics department, not GenEd/LNG (`docs/architecture.md` §1). The title and subtasks below keep the Jira wording. R13 changed, Q9 added and answered (R14). R6 moves out of Sprint 1 (Q1). Needs Gate 1 approval.
 
 ## Acceptance criteria (as written)
 - AC1: มีตารางวิชา + section (department, day, time, credits)
-- AC2: Import ข้อมูลจากทะเบียน หรือ CSV (fallback) ได้
+- AC2: Import ข้อมูลวิชาจากไฟล์ CSV ได้ (การดึงจากทะเบียนย้ายไป SCRUM-150)
 - AC3: มีการ์ดวิชาและหน้ารายละเอียดวิชา
 - AC4: มี seed data สำหรับ demo
+- AC5: เก็บได้ว่าวิชาเปิดให้สาขาไหนลง ถ้าไม่ระบุคือเปิดทุกสาขา
 
 ## Subtasks (as written)
 - CRS-01 (SCRUM-51) · Create course + course-section tables (code, name, detail, department, instructor, day, time, credits) — Database
@@ -33,7 +34,7 @@ Scope change 2026-12-23: the courses are department electives, starting with the
 | R11 | WHEN a student opens the course detail page, THE SYSTEM SHALL render the course info, a list of sections, a placeholder area for promo posts, and a placeholder area for reviews. | AC3, CRS-07 |
 | R12 | WHILE the course-detail or course-list request is in flight, THE SYSTEM SHALL render a loading state in the relevant area. | CRS-06, CRS-07 |
 | R13 | THE SYSTEM SHALL ship a seed script that loads at least 30 elective courses of the Mathematics department with representative sections and instructor rows, loadable from a single documented command. | AC4, CRS-08 |
-| R14 | THE SYSTEM SHALL store which programmes each course is open to, where a course without any programme is open to all. | Q9 |
+| R14 | THE SYSTEM SHALL store which programmes each course is open to, where a course without any programme is open to all. | AC5, Q9 |
 
 ## Open questions
 ### Q1 Registrar source for S1
