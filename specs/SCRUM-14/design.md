@@ -44,11 +44,19 @@ SCRUM-14 builds the base the other Sprint 1 stories stand on. It contains no fea
 | `src/shared/api/schema.d.ts` | Generated from `docs/api/openapi.yaml` by `openapi-typescript` (committed, generated) | T8 |
 | `src/shared/api/client.ts`, `problem.ts` | The one API client (`openapi-fetch`, base URL `/api`). A non-2xx response throws `ApiError` that carries the `Problem` | T8 |
 | `src/mocks/` | MSW setup for the browser (`npm run dev:mock`) and for Vitest. Each feature adds its handlers here | T8 |
-| `src/main.tsx`, `src/app/router.tsx` | QueryClient and code-based TanStack Router. Routes: `/` → `/search`, `/search`, `/courses/$courseId`, `/wishlist`, `/timetable`, `/instructor/courses`, `/instructor/feedback`. Each feature story later replaces its placeholder page | T8, T9 |
-| `src/app/AppShell.tsx`, `src/app/menu.ts` | Layout, header, role menu. `menu.ts` is the single list of links, each with an audience (`public`, `student`, `instructor`) | T9 |
+| `src/main.tsx`, `src/app/router.tsx` | QueryClient and code-based TanStack Router. Routes: `/` → `/search`, `/search`, `/courses/$courseId`, `/wishlist`, `/timetable`, `/reviews`, `/instructor/courses`, `/instructor/courses/new`, `/instructor/stats`, `/instructor/feedback`. Each feature story later replaces its placeholder page | T8, T9 |
+| `src/app/AppShell.tsx`, `src/app/menu.ts` | Layout, header, role menu. `menu.ts` holds one list of links for each kind of user | T9 |
 | `src/features/auth/` (`index.ts`, `useCurrentUser.ts`, mock handler) | `useCurrentUser()`: TanStack Query on `GET /auth/me`; a 401 means anonymous. SCRUM-16 builds login and logout on top of it | T9 |
 
-Menu (R6–R8, R15): public = ค้นหาวิชา `/search`. Student = public + รายการที่สนใจ `/wishlist`, ตารางเรียน `/timetable`. Instructor = public + วิชาที่สอน `/instructor/courses`, ผลตอบรับ `/instructor/feedback`. Admin = public only. Anonymous users also see a "เข้าสู่ระบบ" link to `/api/auth/login`. Signed-in users see their name. SCRUM-16 adds the logout button.
+Menu (R6–R8, R15), as in Figma ([student](https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-2132), [instructor](https://www.figma.com/design/ZB0FjVSpYp95WUeGe8XnNd/Untitled?node-id=10-5261)):
+
+| Who | Links |
+|---|---|
+| Student | หน้าหลัก `/search`, ตาราง `/timetable`, รีวิว `/reviews`, Wishlist `/wishlist` |
+| Instructor | หน้าหลัก `/instructor/courses`, สถิติ `/instructor/stats`, เพิ่มรายวิชา `/instructor/courses/new`, การตอบกลับ `/instructor/feedback` |
+| Anonymous, admin | ค้นหาวิชา `/search` |
+
+An instructor has no link to course search, but `/search` still opens for everyone, because the endpoint is public. A page that no story has built yet says "ยังไม่เปิดให้ใช้". Anonymous users also see a "เข้าสู่ระบบ" link to `/api/auth/login`. Signed-in users see their name. SCRUM-16 adds the logout button.
 
 ### Infrastructure
 | File | Change | Task |
@@ -172,7 +180,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R4 | CI `stack-smoke`: `/api/health` through Caddy = 200 within 10 s of `docker compose up -d` | CI | T11 |
 | R5 | `backend/tests/test_migrate.py::test_reports_applied_count` (empty database → 1, rerun → 0), `::test_single_head` | integration | T5 |
 | R6 | `frontend/src/app/AppShell.test.tsx` "student sees student links and no instructor link" | component | T9 |
-| R7 | same file, "instructor sees instructor links and no student link" | component | T9 |
+| R7 | same file, "instructor sees instructor links, no student link and no course search" | component | T9 |
 | R8 | same file, "anonymous sees the login link and public links only" | component | T9 |
 | R15 | same file, "admin sees public links only" | component | T9 |
 | R9 | `backend/tests/shared/test_errors.py` (domain error, 404, 405, 500; `application/problem+json`; body validates against the contract `Problem` schema) | integration | T6 |
