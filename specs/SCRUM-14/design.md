@@ -32,7 +32,7 @@ SCRUM-14 builds the base the other Sprint 1 stories stand on. It contains no fea
 | `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_enable_extensions.py` | Alembic reads `DATABASE_URL` from `Settings`. Baseline: `CREATE EXTENSION vector`, `pg_trgm` | T5 |
 | `app/migrate.py` | `uv run python -m app.migrate`: upgrades to head, prints `Applied N migration(s), now at <rev>` | T5 |
 | `app/shared/errors.py` | `DomainError(code, status, detail)` and subclasses (not found, not authenticated, forbidden, not implemented, service unavailable). Handlers turn domain errors, request validation errors, Starlette HTTP errors and unhandled exceptions into problem documents. T4 starts it with `DomainError`, `ServiceUnavailableError` and their handler, which `/health` needs for its 503. T6 adds the rest | T4, T6 |
-| `app/shared/validation.py` | Shared parameter types (`DayOfWeek`, `ClockTime`, `TimeWindow`, `Limit`, `Offset`, `SearchText`) and the conversion from validation errors to `invalid_params`. Handlers take a Pydantic parameter model (`Annotated[Model, Query()]`), so invalid input never reaches a service | T6 |
+| `app/shared/validation.py` | Shared parameter types (`DayOfWeek`, `ClockTime`, `TimeWindow`, `Limit`, `Offset`, `SearchText`), the `NoNul` check that any free-text field reuses to reject the NUL character, and the conversion from validation errors to `invalid_params`. A field that is not allowed is named by the object that holds it, never by the key the user sent. Handlers take a Pydantic parameter model (`Annotated[Model, Query()]`), so invalid input never reaches a service | T6 |
 | `app/shared/request_log.py` | Pure ASGI middleware with a stdlib JSON formatter: one line per request. Sets `X-Request-ID` | T7 |
 | `Dockerfile` | python 3.12 slim + uv. Entry point runs `app.migrate`, then uvicorn on port 8000 | T11 |
 | `tests/` | `contract/`, `health/`, `shared/`, `repo/`, `test_migrate.py` (see §7) | each task |
@@ -80,7 +80,7 @@ Conventions:
 | `POST /auth/logout` | any | 16 | session cookie | 204, cookie cleared (repeat calls also get 204) | none |
 | `GET /auth/me` | signed in | 16 | session cookie | 200 `CurrentUser` | 401 `not_authenticated` |
 | `GET /instructor/ping` | instructor | 16 | session cookie | 200 `{status: "ok"}` | 401 `not_authenticated`, 403 `forbidden` |
-| `GET /courses/search` | public | 19, 21 | query `q` (≤ 300 chars, optional), `dept`, `day` (1–7), `time` (`HH:MM-HH:MM`), `mode` (`keyword` default, or `semantic`), `limit` (1–50, default 20), `offset` (≥ 0, default 0) | 200 `SearchResponse` | 400 `validation_error` naming the parameter, 501 `not_implemented` for `mode=semantic` in S1 |
+| `GET /courses/search` | public | 19, 21 | query `q` (≤ 300 chars, no NUL character, optional), `dept`, `day` (1–7), `time` (`HH:MM-HH:MM`), `mode` (`keyword` default, or `semantic`), `limit` (1–50, default 20), `offset` (0 to 2^63 − 1, default 0) | 200 `SearchResponse` | 400 `validation_error` naming the parameter, 501 `not_implemented` for `mode=semantic` in S1 |
 | `GET /courses/departments` | public | 21 | none | 200 `{items: [string]}` | none |
 | `GET /courses/{course_id}` | public | 19 | path `course_id` (integer) | 200 `CourseDetail` | 400 `validation_error`, 404 `course_not_found` |
 
