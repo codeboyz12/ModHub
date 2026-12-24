@@ -110,7 +110,7 @@ Answers to other stories' open questions that this contract uses (agreed 2026-12
 | SCRUM-21 Q1 parameters | `dept` = department code, `day` = 1–7, `time` = `HH:MM-HH:MM` |
 | SCRUM-21 Q3 `q` length | changed: 300 characters (Unicode code points), the same for `keyword` and `semantic`, so natural-language queries fit |
 | SCRUM-21 Q4 pagination | offset + limit, default 20 |
-| SCRUM-21 Q5 multi-select | single value per filter |
+| SCRUM-21 Q5 multi-select | single value per filter; changed 2026-12-24: several values, OR within a filter, AND across filters (SCRUM-21 requirements Q5) |
 
 ## 4. Data
 

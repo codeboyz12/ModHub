@@ -64,7 +64,7 @@ uv sync
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest
-uv run pytest ../tests/acceptance
+PYTHONPATH=. uv run pytest ../tests/acceptance
 ```
 
 Frontend, from `frontend/`:

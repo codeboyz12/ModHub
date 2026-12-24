@@ -47,7 +47,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 
 | Feature | Folder | What it shows |
 |---|---|---|
-| Search and filter | `search` | Search bar, dropdown filters (department, day, time), result list of course cards |
+| Search and filter | `search` | Search bar, filter chips for department, day and time (several choices each), result list of course cards |
 | Course detail | `course_detail` | Course information, promotion posts, reviews and average rating |
 | Wishlist | `wishlist` | Saved courses and basic stats |
 | Timetable simulator | `timetable` | Weekly grid, time conflicts, Plan A and Plan B. Drawn in the browser only: nothing is saved |

@@ -33,8 +33,8 @@
 [ ] T10 Spike: choose the Thai embedding model (1 to 2 days, no application code)
         Covers AC4 (research, no requirement)   Role backend   Size M   Needs SCRUM-19/T5   Jira SCRUM-74
         Done when an ADR in `docs/adr/` compares at least two models on the seeded courses and records the choice and its vector size
-[ ] T11 Describe the programme filter in the contract   (contract task: docs/api/openapi.yaml)
-        Covers R14 R15   Role backend   Size S   Needs SCRUM-14/T8   Jira SCRUM-65
+[ ] T11 Describe the programme filter and the multi-value filters in the contract   (contract task: docs/api/openapi.yaml)
+        Covers R3 R14 R15   Role backend   Size S   Needs SCRUM-14/T8   Jira SCRUM-65
         Done when `tests/contract/test_openapi.py` passes and `npm run gen:api` leaves the committed `schema.d.ts` unchanged
 [ ] T12 Show a signed-in student only the courses open to their programme
         Covers R14 R15   Role backend   Size S   Needs T4 T11 SCRUM-16/T3   Jira SCRUM-70

@@ -1,17 +1,18 @@
 # SCRUM-21 [S1] ค้นหาวิชาด้วยคำค้นหรือชื่ออาจารย์ และกรองตามหมวด วัน เวลา
-Source: Jira SCRUM-21, read 2026-12-20, sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
+Source: Jira SCRUM-21, read 2026-12-20; acceptance criteria and SRCH-02 read again 2026-12-24. Sprint S1 — วางฐาน + ค้นหาวิชาได้ (2026-12-21 → 2027-01-17)
 Parent epic: SCRUM-7 Search / Filter
 Scope change 2026-12-23: the courses are department electives, starting with the Mathematics department, not GenEd (`docs/architecture.md` §1). The subtasks below keep the Jira wording; the SRCH-13 spike tests on department electives. Which courses a student sees in the results was answered in SCRUM-19 Q9 (R14, R15).
 
 ## Acceptance criteria (as written)
-- AC1: มีช่องค้นหาและ dropdown กรอง department / day / time
+- AC1: มีช่องค้นหาและตัวกรอง department / day / time
 - AC2: แสดงผลเป็นการ์ดวิชา มี empty/loading state
 - AC3: Validate query params ได้
 - AC4: Spike: เลือก embedding model ภาษาไทยเสร็จ
+- AC5: นักศึกษาที่ login ค้นเจอเฉพาะวิชาที่สาขาตัวเองลงได้ คนอื่นเห็นทุกวิชา
 
 ## Subtasks (as written)
 - SRCH-01 (SCRUM-62) · Search bar (keyword / instructor name / natural-language query) — UI
-- SRCH-02 (SCRUM-63) · Filter dropdowns (department, day of week, time) — UI
+- SRCH-02 (SCRUM-63) · Filters (department, day of week, time) — UI
 - SRCH-03 (SCRUM-64) · Course result list using course card + empty / loading states — UI
 - SRCH-04 (SCRUM-65) · Get courses by searching / filtering (q, dept, day, time, mode keyword|semantic) — API
 - SRCH-05 (SCRUM-66) · Validate query params (string / date / time types) — Backend
@@ -25,19 +26,19 @@ Scope change 2026-12-23: the courses are department electives, starting with the
 |---|---|---|
 | R1 | THE SYSTEM SHALL expose a course-search endpoint accepting parameters `q`, `dept`, `day`, `time`, and `mode` (`keyword` by default). | AC1, SRCH-04 |
 | R2 | WHEN a student submits a keyword search, THE SYSTEM SHALL return courses whose code, name, or instructor name matches the query, case-insensitive and Thai-aware. | AC1, SRCH-01, SRCH-06 |
-| R3 | WHEN a student applies one or more filter values (`dept`, `day`, `time`), THE SYSTEM SHALL return only courses whose sections satisfy every selected filter. | AC1, SRCH-02, SRCH-09 |
+| R3 | WHEN a student selects one or more values for any of the filters `dept`, `day` and `time`, THE SYSTEM SHALL return only courses that match at least one selected value of every filter in use, with `day` and `time` holding for the same section. | AC1, SRCH-02, SRCH-09, Q5 |
 | R4 | WHEN a keyword and one or more filters are combined, THE SYSTEM SHALL return courses that satisfy both the keyword match and the filter set. | AC1, SRCH-06 |
 | R5 | THE SYSTEM SHALL return results as a list of course-card payloads containing code, name, instructor, day/time, and a rating slot. | AC2, SRCH-03 |
 | R6 | WHEN a search returns zero matches, THE SYSTEM SHALL render an empty state on the result list. | AC2, SRCH-03 |
 | R7 | WHILE a search request is in flight, THE SYSTEM SHALL render a loading state on the result list. | AC2, SRCH-03 |
 | R8 | IF `q` is longer than 300 characters, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `q` as the invalid parameter. | AC3, SRCH-05 |
-| R9 | IF `day` is not one of the allowed day values, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `day` as the invalid parameter. | AC3, SRCH-05 |
-| R10 | IF `time` is not parseable per the agreed time format, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `time` as the invalid parameter. | AC3, SRCH-05 |
+| R9 | IF any `day` value is not one of the allowed day values, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `day` as the invalid parameter. | AC3, SRCH-05 |
+| R10 | IF any `time` value is not parseable per the agreed time format, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `time` as the invalid parameter. | AC3, SRCH-05 |
 | R11 | IF `mode` is not one of `keyword` or `semantic`, THEN THE SYSTEM SHALL respond `400 Bad Request` naming `mode` as the invalid parameter. | AC3, SRCH-05 |
 | R12 | WHILE `mode` equals `semantic` but the semantic backend is not yet ready in S1, THE SYSTEM SHALL respond `501 Not Implemented` with a stable error code. | SRCH-04, AC4 |
 | R13 | THE SYSTEM SHALL maintain database indexes on the columns used by the filters (department, day_of_week, start_time, instructor) so the course-search endpoint responds within 300 ms (p95) on the seeded dataset. | SRCH-11 |
-| R14 | WHILE a student with a known programme is signed in, THE SYSTEM SHALL return only the courses open to that programme in search results. | SCRUM-19 Q9 |
-| R15 | WHILE no student with a known programme is signed in, THE SYSTEM SHALL return every course that matches the search. | SCRUM-19 Q9 |
+| R14 | WHILE a student with a known programme is signed in, THE SYSTEM SHALL return only the courses open to that programme in search results. | AC5, SCRUM-19 Q9 |
+| R15 | WHILE no student with a known programme is signed in, THE SYSTEM SHALL return every course that matches the search. | AC5, SCRUM-19 Q9 |
 
 ## Open questions
 ### Q1 Query param names and shapes
@@ -74,6 +75,7 @@ Options: (a) single-select dropdowns in S1; (b) multi-select with OR semantics; 
 Suggested default: (a), matches "dropdown" wording in AC1.
 Blocks: R3.
 **Answer (2026-12-22):** (a) one value per filter. From `specs/SCRUM-14/design.md` §3.
+**Changed (2026-12-24):** (b) several values per filter. Values of one filter are joined with OR and filters with AND, and `day` and `time` still hold for the same section. The query repeats the parameter: `?day=1&day=3&time=08:30-12:30`. Asked by the frontend reviewer in PR #14, because students are often free on several days. Approved by the Product Owner.
 
 ### Q6 Response-time SLO for the seed dataset
 Gap: SRCH-11 adds indexes but with no target.
