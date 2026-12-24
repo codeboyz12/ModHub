@@ -58,11 +58,17 @@ def installed_extensions(database_url: str) -> set[str]:
 
 
 def test_reports_applied_count(empty_database_url: str) -> None:
-    assert run_migrate(empty_database_url) == ["Applied 1 migration(s), now at 0001"]
+    # Count the migrations in migrations/versions, so a story that adds one keeps this test green.
+    script = ScriptDirectory.from_config(alembic_config())
+    total = len(list(script.walk_revisions()))
+    head = script.get_current_head()
+    assert total >= 1
+
+    assert run_migrate(empty_database_url) == [f"Applied {total} migration(s), now at {head}"]
     assert {"vector", "pg_trgm"} <= installed_extensions(empty_database_url)
 
     # A second run finds nothing left to apply.
-    assert run_migrate(empty_database_url) == ["Applied 0 migration(s), now at 0001"]
+    assert run_migrate(empty_database_url) == [f"Applied 0 migration(s), now at {head}"]
 
 
 def test_single_head() -> None:
