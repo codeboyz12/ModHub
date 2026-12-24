@@ -25,7 +25,7 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 | `docs/adr/0005-course-visibility.md`, `docs/architecture.md` §7 | Record the answer of Q9 | T1 |
 | `app/courses/schemas.py` | `Section`, `CourseCard`, `CourseDetail` as in the contract. Search imports the card through `app.courses` | T2 |
 | `app/courses/api.py`, `service.py`, `repository.py` | `GET /courses/{course_id}` | T2 |
-| `app/shared/thai_text.py` | `normalize(text)`: Unicode NFC, `ํา` to `ำ`, no zero-width characters, single spaces. Import uses it now, search in SCRUM-21/T3 | T3 |
+| `app/shared/thai_text.py` | `normalize(text)`, in this order: remove zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF), Unicode NFC, `ํา` to `ำ` (also `ํ` + tone mark + `า` to tone mark + `ำ`, so `น ํ ้ า` becomes `น้ำ`), single spaces with no space at either end. Zero-width characters go first, so one between `ํ` and `า` cannot stop the join. Normalising twice gives the same text. Import uses it now, search in SCRUM-21/T3 | T3 |
 | `app/sync/csv_source.py` | Read and check a CSV file, return rows or the first error | T3 |
 | `app/courses/service.py`, `repository.py` | `upsert_courses(rows)`: one transaction, returns counts | T4 |
 | `app/sync/service.py`, `app/sync/__main__.py` | `uv run python -m app.sync <file.csv>` | T4 |
@@ -66,7 +66,15 @@ UTF-8 with or without BOM, one row per section. Course columns repeat on each of
 - `name_en`, `detail`, `programmes` and `instructor_id` may be empty; the header must still have them.
 - `programmes` lists the codes the course is open to, separated by `;`. Empty means every programme. An import replaces the list of the course.
 - `instructor_id` is the login id of an instructor (`users.external_id`).
-- `day_of_week` is 1 to 7 and times are `HH:MM`, as in the contract.
+- `day_of_week` is 1 to 7 and times are `HH:MM`, as in the contract. `end_time` must be after `start_time`.
+- `credits` is a whole number from 0 to 32767 (contract minimum 0, `smallint` in the ERD). `credits` and `day_of_week` take only the digits 0 to 9: no Thai digits, signs or decimals.
+- The columns may come in any order. An unknown or repeated column is an error.
+- The file needs at least one data row. A blank row is skipped.
+- Every value except `instructor_id` goes through `thai_text.normalize`, `detail` included, so line breaks in `detail` become single spaces. A required value that is empty after this is missing. `instructor_id` is only trimmed, because it must match `users.external_id` exactly.
+- In `programmes`, spaces around each code, empty codes and repeated codes are ignored.
+- The rows of one course must agree on `name_th`, `name_en`, `detail`, `department`, `credits` and `programmes` (compared after normalising, `programmes` as a set).
+- A section (`code` and `section_no`) may appear only once in the file.
+- Quotes follow the CSV rules: a value with a comma, quote or line break is wrapped in `"`, and a `"` inside it is written `""`.
 
 ## 4. Data
 
@@ -93,8 +101,18 @@ Import rules:
 | R8 | a required column is missing | exit code 1, names the column, nothing written |
 | R8 | a value cannot be read, or two rows of a course disagree | exit code 1, first bad row number and the reason, nothing written |
 | R8 | `instructor_id` is not a known instructor | the same, as an invalid row |
+| R8 | the file is empty | exit code 1, row 1, nothing written |
+| R8 | a column is unknown or repeated | exit code 1, row 1, does not name the column, nothing written |
+| R8 | the header has no data row after it | exit code 1, row 2, nothing written |
+| R8 | a row is not UTF-8 (for example saved as TIS-620) | exit code 1, first such row, nothing written |
+| R8 | a row cannot be read as CSV: a quote is not closed, or a value is longer than 131072 characters | exit code 1, that row, nothing written |
+| R8 | a row has more or fewer values than the header | exit code 1, that row, nothing written |
+| R8 | `end_time` is not after `start_time` | exit code 1, that row, nothing written |
+| R8 | a section appears twice in the file | exit code 1, the second row, nothing written |
 
-Row numbers count from the header as row 1, as a spreadsheet shows them. The message names the column, never the value.
+Row numbers count from the header as row 1, as a spreadsheet shows them: a quoted value over several lines is one row, and a blank row is skipped but still counted. Rows are checked in order and the first bad row is reported. A missing column is reported before an unknown one. The message names the column, never the value: a file without a header has a data row where the header should be, so an unknown column is not named either.
+
+`app/sync/csv_source.py` (T3) does not read the database. `read_csv` takes `known_instructor_ids` with no default, and T4 passes the instructor ids from `app.auth`, so the instructor check cannot be skipped by forgetting it.
 
 ## 6. Security and privacy
 
