@@ -167,3 +167,36 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/backend
         run: uv run pytest ../tests/acceptance || [ $? -eq 5 ]
+
+  # SCRUM-14 R3, R4: the README Docker path on a clean checkout. Building and pulling come
+  # first and are not timed. The 10 s bound starts before `docker compose up -d`, so it
+  # includes the first start of the database.
+  stack-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build
+      - run: docker compose pull db
+      - name: /api/health through Caddy answers 200 within 10 s
+        run: |
+          start=$(date +%s%3N)
+          docker compose up -d
+          until curl -fsS --max-time 2 -o /dev/null http://localhost:8080/api/health; do
+            if [ $(( $(date +%s%3N) - start )) -ge 10000 ]; then
+              echo "::error::/api/health did not answer 200 within 10 s"
+              exit 1
+            fi
+            sleep 0.2
+          done
+          echo "/api/health answered 200 after $(( $(date +%s%3N) - start )) ms"
+      - name: Caddy serves the React app, also on a route of the app
+        run: |
+          curl -fsS http://localhost:8080/ | grep -q '<div id="root">'
+          curl -fsS http://localhost:8080/search | grep -q '<div id="root">'
+      - name: Container logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
