@@ -171,12 +171,30 @@ export interface paths {
         /**
          * Search and filter courses
          * @description The search page calls this for every search. With no `q` and no filter
-         *     it returns every course, so it is also the course list (SCRUM-19 R3).
+         *     it returns every course the caller can see, so it is also the course
+         *     list (SCRUM-19 R3).
          *     A course matches when it matches `q` and `dept`, and at least one of
          *     its sections matches `day` and `time` together. Each card lists only
          *     the sections that match, or every section when neither `day` nor
          *     `time` is set. Results come in a stable order, so paging with `offset`
          *     never skips or repeats a course; the ranking belongs to SCRUM-21.
+         *
+         *     `dept`, `day` and `time` each take one or more values, sent by
+         *     repeating the parameter: `?day=1&day=3&time=08:30-12:30` (SCRUM-21 Q5).
+         *     A filter matches when any one of its values matches, and every filter
+         *     that is sent must match. So that example finds a section on Monday or
+         *     Wednesday that lies inside 08:30-12:30. A value sent twice counts once.
+         *
+         *     Who sees which courses (SCRUM-21 R14, R15):
+         *     - A signed-in student whose programme is known gets only the courses
+         *       open to that programme or open to every programme. `total` counts
+         *       only those courses.
+         *     - Everyone else gets every matching course: a student whose programme
+         *       is not known, an instructor, an admin, and a visitor with no session.
+         *
+         *     The session is optional. A missing, expired, unknown or ended session
+         *     counts as no session: the caller gets every matching course, never a
+         *     401. The response never contains a user id or a programme.
          */
         get: operations["searchCourses"];
         put?: never;
@@ -386,7 +404,11 @@ export interface components {
         };
         SearchResponse: {
             items: components["schemas"]["CourseCard"][];
-            /** @description How many courses match in all pages together. The UI counts pages from it. */
+            /**
+             * @description How many courses match in all pages together, counting only the
+             *     courses the caller can see (see GET /courses/search). The UI counts
+             *     pages from it.
+             */
             total: number;
             /** @description The limit used for this page. */
             limit: number;
@@ -742,19 +764,26 @@ export interface operations {
                  */
                 q?: string;
                 /**
-                 * @description Department code, one of the values of GET /courses/departments.
-                 *     A code with no course gives an empty result, not an error.
+                 * @description Department codes, from the values of GET /courses/departments.
+                 *     Repeat the parameter for more than one. A code with no course
+                 *     matches nothing and is not an error; the other codes still match.
                  */
-                dept?: string;
-                /** @description Day of the week, ISO numbering. 1 is Monday, 7 is Sunday. */
-                day?: number;
+                dept?: string[];
                 /**
-                 * @description Time range HH:MM-HH:MM, 24-hour, Asia/Bangkok. A section matches
-                 *     when it lies inside the range: it starts at or after the first time
-                 *     and ends at or before the second. The first time must be earlier
-                 *     than the second, otherwise the answer is 400.
+                 * @description Days of the week, ISO numbering. 1 is Monday, 7 is Sunday. Repeat
+                 *     the parameter for more than one. One value outside 1 to 7 makes the
+                 *     answer 400.
                  */
-                time?: string;
+                day?: number[];
+                /**
+                 * @description Time ranges HH:MM-HH:MM, 24-hour, Asia/Bangkok. Repeat the parameter
+                 *     for more than one. A section matches when it lies inside one of the
+                 *     ranges: it starts at or after the first time and ends at or before
+                 *     the second. So 11:00-14:00 is inside neither 08:30-12:30 nor
+                 *     12:30-16:30, even when both are sent. In every range the first time
+                 *     must be earlier than the second, otherwise the answer is 400.
+                 */
+                time?: string[];
                 /**
                  * @description `keyword` matches words. `semantic` matches meaning (SCRUM-23).
                  *     Until SCRUM-23 builds it the answer is 501, so the UI can ship the

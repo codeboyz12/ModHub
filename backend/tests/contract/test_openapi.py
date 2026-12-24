@@ -78,6 +78,32 @@ def test_every_sprint1_operation_is_specified(spec: dict[str, Any]) -> None:
     assert not missing, f"Sprint 1 operations missing from the contract: {missing}"
 
 
+def test_course_search_session_is_optional(spec: dict[str, Any]) -> None:
+    """SCRUM-21 R14, R15: search works with or without a session, never 401."""
+    operation = spec["paths"]["/courses/search"]["get"]
+    assert operation["x-roles"] == ["public"]
+    assert operation["security"] == [{}, {"sessionCookie": []}]
+    assert "401" not in operation["responses"]
+
+
+def test_course_search_filters_take_several_values(spec: dict[str, Any]) -> None:
+    """SCRUM-21 R3, Q5: dept, day and time repeat in the query, as ?day=1&day=3."""
+    parameters = {p["name"]: p for p in spec["paths"]["/courses/search"]["get"]["parameters"]}
+    items = {}
+    for name in ("dept", "day", "time"):
+        parameter = parameters[name]
+        assert parameter["schema"]["type"] == "array", name
+        assert parameter.get("style", "form") == "form", name
+        assert parameter.get("explode", True) is True, name
+        items[name] = parameter["schema"]["items"]
+    assert items["dept"] == {"type": "string", "maxLength": 32}
+    assert items["day"] == {"type": "integer", "minimum": 1, "maximum": 7}
+    assert items["time"]["type"] == "string"
+    assert items["time"]["pattern"].startswith("^")
+    for name in ("q", "mode", "limit", "offset"):
+        assert parameters[name]["schema"]["type"] != "array", name
+
+
 def test_every_app_route_is_in_contract(spec: dict[str, Any]) -> None:
     specified = {(method, path) for method, path, _ in operations(spec)}
     unspecified = []
