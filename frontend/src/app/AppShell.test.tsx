@@ -37,14 +37,17 @@ function links(nav: HTMLElement) {
     .map((link) => [link.textContent, link.getAttribute('href')])
 }
 
-const PUBLIC_LINKS = [['ค้นหาวิชา', '/search']]
+const PUBLIC_LINKS = [
+  ['ค้นหาวิชา', '/search'],
+  ['ตาราง', '/timetable'],
+]
 
 describe('AppShell', () => {
   afterEach(() => {
     window.sessionStorage.clear()
   })
 
-  it('R8: anonymous sees the login link and public links only', async () => {
+  it('R8, R16: a visitor sees the logo, the login link, and public links only', async () => {
     const { nav } = await renderAppShell(null)
 
     const loginLink = await screen.findByRole('link', { name: 'เข้าสู่ระบบ' })
@@ -55,12 +58,45 @@ describe('AppShell', () => {
     expect(links(nav)).toEqual(PUBLIC_LINKS)
   })
 
-  it('R6: student sees student links and no instructor link', async () => {
+  it('hides both the logo and account controls while /auth/me is loading', async () => {
+    let resolveMe!: () => void
+    const pendingMe = new Promise<void>((resolve) => {
+      resolveMe = resolve
+    })
+    server.use(
+      http.get('*/api/auth/me', async () => {
+        await pendingMe
+        return HttpResponse.json(MOCK_USERS.student)
+      }),
+    )
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/search'] }))
+    await router.load()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
+    expect(screen.queryByText(MOCK_USERS.student.name)).not.toBeInTheDocument()
+
+    resolveMe()
+    expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
+  })
+
+  it('R6, R17: student sees student links, their name, and no logo', async () => {
     const { nav } = await renderAppShell(MOCK_USERS.student)
 
     expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'ModHub' })).toHaveAttribute('href', '/search')
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(links(nav)).toEqual([
@@ -71,11 +107,12 @@ describe('AppShell', () => {
     ])
   })
 
-  it('R7: instructor sees instructor links, no student link and no course search', async () => {
+  it('R7, R17: instructor sees instructor links, their name, no logo, no student link, and no course search', async () => {
     const { nav } = await renderAppShell(MOCK_USERS.instructor)
 
     expect(await screen.findByText(MOCK_USERS.instructor.name)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(links(nav)).toEqual([
@@ -86,11 +123,12 @@ describe('AppShell', () => {
     ])
   })
 
-  it('R15: admin sees public links only', async () => {
+  it('R15, R17: admin sees public links, their name, and no logo', async () => {
     const { nav } = await renderAppShell(MOCK_USERS.admin)
 
     expect(await screen.findByText(MOCK_USERS.admin.name)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ออกจากระบบ' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ModHub' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'เข้าสู่ระบบ' })).not.toBeInTheDocument()
 
     expect(links(nav)).toEqual(PUBLIC_LINKS)
