@@ -1,0 +1,47 @@
+# Local stack (SCRUM-14 T11): `docker compose up -d`, then open http://localhost:8080.
+# Every value has a dev default, so a clean clone needs no .env. See .env.example.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-modhub}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-modhub}
+      POSTGRES_DB: ${POSTGRES_DB:-modhub}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Reachable from this machine only, for the hot-reload path in README.md.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    # -h 127.0.0.1: on the first start the image runs a temporary server on the Unix
+    # socket only, so a socket check reports healthy before the real server listens.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-modhub}:${POSTGRES_PASSWORD:-modhub}@db:5432/${POSTGRES_DB:-modhub}
+      APP_ENV: ${APP_ENV:-local}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  proxy:
+    build:
+      context: .
+      dockerfile: proxy/Dockerfile
+    environment:
+      API_UPSTREAM: ${API_UPSTREAM:-api:8000}
+    ports:
+      - "${PROXY_PORT:-8080}:8080"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

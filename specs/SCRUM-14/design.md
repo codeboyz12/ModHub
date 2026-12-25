@@ -31,9 +31,9 @@ SCRUM-14 builds the base the other Sprint 1 stories stand on. It contains no fea
 | `app/health/` (`__init__`, `api`, `service`, `repository`) | `GET /health`: repository runs `SELECT 1`, service builds the status | T4 |
 | `alembic.ini`, `migrations/env.py`, `migrations/versions/0001_enable_extensions.py` | Alembic reads `DATABASE_URL` from `Settings`. Baseline: `CREATE EXTENSION vector`, `pg_trgm` | T5 |
 | `app/migrate.py` | `uv run python -m app.migrate`: upgrades to head, prints `Applied N migration(s), now at <rev>` | T5 |
-| `app/shared/errors.py` | `DomainError(code, status, detail)` and subclasses (not found, not authenticated, forbidden, not implemented, service unavailable). Handlers turn domain errors, request validation errors, Starlette HTTP errors and unhandled exceptions into problem documents. T4 starts it with `DomainError`, `ServiceUnavailableError` and their handler, which `/health` needs for its 503. T6 adds the rest | T4, T6 |
-| `app/shared/validation.py` | Shared parameter types (`DayOfWeek`, `ClockTime`, `TimeWindow`, `Limit`, `Offset`, `SearchText`) and the conversion from validation errors to `invalid_params`. Handlers take a Pydantic parameter model (`Annotated[Model, Query()]`), so invalid input never reaches a service | T6 |
-| `app/shared/request_log.py` | Pure ASGI middleware with a stdlib JSON formatter: one line per request. Sets `X-Request-ID` | T7 |
+| `app/shared/errors.py` | `DomainError(code, status, detail)` and subclasses (not found, not authenticated, forbidden, not implemented, service unavailable). Handlers turn domain errors, request validation errors, Starlette HTTP errors and unhandled exceptions into problem documents. T4 starts it with `DomainError`, `ServiceUnavailableError` and their handler, which `/health` needs for its 503. T6 adds the rest. T7: the 500 handler runs outside every user middleware, so it reads the request id from the request state, adds `X-Request-ID` to the 500 response and puts `request_id=<id>` (or `-`) in its "unhandled exception" log message | T4, T6, T7 |
+| `app/shared/validation.py` | Shared parameter types (`DayOfWeek`, `ClockTime`, `TimeWindow`, `Limit`, `Offset`, `SearchText`), the `NoNul` check that any free-text field reuses to reject the NUL character, and the conversion from validation errors to `invalid_params`. A field that is not allowed is named by the object that holds it, never by the key the user sent. Handlers take a Pydantic parameter model (`Annotated[Model, Query()]`), so invalid input never reaches a service | T6 |
+| `app/shared/request_log.py` | Pure ASGI middleware with a stdlib JSON formatter: one line per request, at INFO on stdout, at the level `LOG_LEVEL` sets (any case; an unknown value stops the app at startup). The server makes a new request id for every request, ignores a client's `X-Request-ID`, sets it as the `X-Request-ID` response header and keeps it in `scope["state"]`. `route` is `scope["route"].path`, the path template without `/api` as in the contract, or null when no route matches. A filter silences uvicorn's access log, which prints query strings. The middleware is added last in `create_app()`, so it is the outermost one | T7 |
 | `Dockerfile` | python 3.12 slim + uv. Entry point runs `app.migrate`, then uvicorn on port 8000 | T11 |
 | `tests/` | `contract/`, `health/`, `shared/`, `repo/`, `test_migrate.py` (see §7) | each task |
 
@@ -66,7 +66,7 @@ Without login a visitor can use search, course details and, from SCRUM-27, the t
 | File | Change | Task |
 |---|---|---|
 | `.github/workflows/ci.yml` | Jobs `backend-lint`, `backend-test`, `frontend-lint`, `frontend-test`, `contract`, `acceptance` on pull requests and on pushes to `main` | T10 |
-| `.github/workflows/ci.yml` | Job `stack-smoke`: builds the images, runs `docker compose up -d`, requires `/api/health` = 200 within 10 s | T11 |
+| `.github/workflows/ci.yml` | Job `stack-smoke`: builds the images, runs `docker compose up -d`, requires `/api/health` = 200 within 10 s of the database being healthy | T11 |
 | `.github/workflows/ci.yml` | Job `deploy-staging`: needs every other job, runs only on push to `main` | T12 |
 | `docker-compose.yml` | `db` (pgvector/pgvector:pg17, volume, health check every 1 s), `api` (waits for a healthy `db`), `proxy` (port 8080). Defaults are built in, so a clean clone needs no `.env` | T11 |
 | `proxy/Dockerfile`, `proxy/Caddyfile`, `.dockerignore` | Multi-stage: Node builds the React app, Caddy serves it. `/api/*` goes to `{$API_UPSTREAM}` (default `api:8000`), every other path falls back to `index.html` | T11 |
@@ -92,7 +92,7 @@ Conventions:
 | `POST /auth/logout` | any | 16 | session cookie | 204, cookie cleared (repeat calls also get 204) | none |
 | `GET /auth/me` | signed in | 16 | session cookie | 200 `CurrentUser` | 401 `not_authenticated` |
 | `GET /instructor/ping` | instructor | 16 | session cookie | 200 `{status: "ok"}` | 401 `not_authenticated`, 403 `forbidden` |
-| `GET /courses/search` | public | 19, 21 | query `q` (≤ 300 chars, optional), `dept`, `day` (1–7), `time` (`HH:MM-HH:MM`), `mode` (`keyword` default, or `semantic`), `limit` (1–50, default 20), `offset` (≥ 0, default 0) | 200 `SearchResponse` | 400 `validation_error` naming the parameter, 501 `not_implemented` for `mode=semantic` in S1 |
+| `GET /courses/search` | public | 19, 21 | query `q` (≤ 300 chars, no NUL character, optional), `dept`, `day` (1–7), `time` (`HH:MM-HH:MM`), `mode` (`keyword` default, or `semantic`), `limit` (1–50, default 20), `offset` (0 to 2^63 − 1, default 0) | 200 `SearchResponse` | 400 `validation_error` naming the parameter, 501 `not_implemented` for `mode=semantic` in S1 |
 | `GET /courses/departments` | public | 21 | none | 200 `{items: [string]}` | none |
 | `GET /courses/{course_id}` | public | 19 | path `course_id` (integer) | 200 `CourseDetail` | 400 `validation_error`, 404 `course_not_found` |
 
@@ -166,7 +166,10 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 - Roles: SCRUM-14 adds no role-limited endpoint. The contract states `x-roles` for each operation. `/instructor/ping` is instructor-only, and SCRUM-16's guard runs before anything else (architecture rule).
 - `/auth/me` returns only the caller's own `id` (an opaque UUID, not the KMUTT student number), `name` and `role`.
 - `users.external_id` (the mock account now, the SSO subject later, possibly a student number) never appears in a response or a log. `reviews.student_id` is server-internal (SCRUM-30).
-- Request log fields: method, path without query string, route template, status, `duration_ms`, `request_id`. Never logged: query strings (`q` may contain a person's name), headers, cookies, bodies, user ids.
+- Request log fields: `time`, `level`, method, path without query string, route template, status, `duration_ms`, `request_id`. Never logged: query strings (`q` may contain a person's name), headers, cookies, bodies, user ids.
+- Caddy writes no access log; the API writes the request log. Caddy's own log lines, such as an error when the API is down, drop the query string and the request headers (`proxy/Caddyfile`).
+- The request id is made by the server; a client's `X-Request-ID` is ignored. The "unhandled exception" log message carries the same id, so a stack trace can be matched to its request line.
+- A log line is ASCII only (JSON escapes Thai as `\uXXXX`), so no line is lost on a non-UTF-8 stdout. An unhandled exception is logged as status 500 and raised again. A request cancelled before a response started is logged with `status: null`.
 - Problem documents never echo input values or stack traces.
 - Staging is public and uses mock login. It holds seed data only, never real student data.
 - Secrets live in the GitHub `staging` environment and in Render. `.env` is git-ignored. `.env.example` and the compose defaults hold dev-only values.
@@ -181,7 +184,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R2 | CI `contract` job: `npm run gen:api` leaves `schema.d.ts` unchanged | CI | T10 |
 | R3 | CI `stack-smoke` follows the README Docker path from a clean checkout. The reviewer runs the hot-reload path by hand | CI, manual | T11 |
 | R4 | `backend/tests/health/test_health.py` (200 with `db: ok`; 503 problem when the database is down) | integration | T4 |
-| R4 | CI `stack-smoke`: `/api/health` through Caddy = 200 within 10 s of `docker compose up -d` | CI | T11 |
+| R4 | CI `stack-smoke`: `/api/health` through Caddy = 200 within 10 s of the database being healthy: `docker compose up -d --wait db`, then the clock starts and `docker compose up -d` runs | CI | T11 |
 | R5 | `backend/tests/test_migrate.py::test_reports_applied_count` (empty database → 1, rerun → 0), `::test_single_head` | integration | T5 |
 | R6 | `frontend/src/app/AppShell.test.tsx` "student sees student links and no instructor link" | component | T9 |
 | R7 | same file, "instructor sees instructor links, no student link and no course search" | component | T9 |
@@ -192,7 +195,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R17 | same file, "a signed-in user sees their name and no logo" | component | T13 |
 | R9 | `backend/tests/shared/test_errors.py` (domain error, 404, 405, 500; `application/problem+json`; body validates against the contract `Problem` schema) | integration | T6 |
 | R10 | `backend/tests/shared/test_validation.py` (bad parameter → 400 naming it, value not echoed, handler body not run) | integration | T6 |
-| R11 | `backend/tests/shared/test_request_log.py` (one JSON line with the four fields; no query string; a raised exception is logged as 500) | integration | T7 |
+| R11 | `backend/tests/shared/test_request_log.py` (one JSON line with exactly the allowed fields for 200, 400, 404, 405 and 500; route template or null; no query string, header, cookie or body; a raised exception is logged as 500, raised again, and its 500 response and stack trace carry the logged request id; a cancelled request has `status: null`; server-made request id; ASCII line for a Thai path; `LOG_LEVEL` in any case, unknown value fails; no duplicate lines when the app is built twice; uvicorn's access log stays off) | integration | T7 |
 | R12 | `backend/tests/repo/test_ci_workflow.py::test_runs_on_push_to_main_and_pull_requests`, `::test_has_lint_unit_and_contract_jobs`; the CI run on the T10 pull request | unit, CI | T10 |
 | R13 | First run of `deploy-staging` on `main`: job summary shows the URL, and the smoke step sees `version` = commit SHA. Recorded in the T12 pull request | manual | T12 |
 | R14 | `test_ci_workflow.py::test_deploy_needs_every_other_job`, `::test_deploy_only_on_push_to_main` | unit | T12 |
@@ -222,6 +225,6 @@ Open items:
 - **`/courses/departments`** is added so the SCRUM-21 department dropdown has data. It is not one of SCRUM-21's subtasks. Confirm with the SCRUM-21 owner.
 - **One meeting per section:** a section has one day and time. If registrar data has sections that meet twice a week, `sections` needs a child table. Check with the first CSV.
 - **No term column:** course `code` is unique. Several terms would need a term key.
-- **10-second health bound** on a cold CI runner (first database start included): measure in T11. If it fails, take it back to the Product Owner. Do not loosen the test.
+- **10-second health bound:** measured in T11 from `docker compose up -d`, it took 7 to 10.4 s on cold CI runners, about 4 s of it the first start of PostgreSQL, and failed at random. The Product Owner decided on 2026-12-25 to keep 10 s but start the clock once the database is healthy (R4, Q6).
 - **Render free tier** (sleep after idle, free Postgres expiry, private network on the free plan) is not verified for December 2026. T12 checks it, picks the database host (Render Postgres or Neon) and records both in ADR 0004. `API_UPSTREAM` may need the api's public URL.
 - A person must create the Render services, the database and the GitHub `staging` environment secrets before T12 can merge. Branch protection on `main` that requires the CI checks is a repository setting for an admin.

@@ -1,0 +1,18 @@
+# Both images build from the repository root. Send only what they need.
+.git
+.github
+.claude
+.agents
+.env
+docs
+specs
+tests
+scripts
+backend/tests
+backend/.venv
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.DS_Store

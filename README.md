@@ -9,53 +9,65 @@ Read it before you open a pull request.
 
 ## Status
 
-Early scaffolding. The repository holds the workflow docs, specs for Sprint 1
-stories, and the agent skills. The runnable pieces (backend code, frontend
-code, Docker Compose, CI, staging deploy) are not wired yet.
+Sprint 1 in progress. The backend (FastAPI), the frontend (React), CI and the
+local Docker stack are in place. The staging deploy is SCRUM-14 T12.
 
 ## Prerequisites
 
-- Python 3.11+ with [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
-- Node.js 20+ with npm
-- Docker and Docker Compose
+- Docker with Compose v2: enough to run the whole stack
+- For hot reload and the daily commands: Python 3.12 with [uv](https://docs.astral.sh/uv/),
+  and Node.js 24 with npm (`frontend/.nvmrc`)
 - Git
 - An Atlassian account with access to the `SCRUM` Jira project (for agents that read stories through MCP)
 
-## First-time setup
+## Run locally
 
-Run the two setup scripts from the repository root:
+### Whole stack in Docker
 
 ```bash
-# 1. Install or refresh the agent skills (.agents/skills and .claude/skills).
-bash setup_spec_skills.sh
-
-# 2. Create the repository layout and the nested AGENTS.md files.
-#    Keeps existing non-empty files unless FORCE=1.
-bash setup_project.sh
+docker compose up -d            # the first run builds the images
 ```
 
-`setup_project.sh` prints the suggested next commands when it finishes. Those
-bootstrap the backend:
+- App: http://localhost:8080. Health check: http://localhost:8080/api/health
+- The API applies the database migrations each time it starts.
+- After a code change: `docker compose up -d --build`
+- Stop: `docker compose down`. Also delete the database: `docker compose down -v`
+- Every setting has a dev default. To change a port or password, copy
+  `.env.example` to `.env` and edit it.
+
+### Hot reload
+
+The database runs in Docker, and the backend and frontend run on your machine.
 
 ```bash
+docker compose up -d db         # PostgreSQL on 127.0.0.1:5432
+
 cd backend
-uv init --bare
-uv add fastapi uvicorn sqlalchemy alembic
-uv add --dev pytest ruff
-uv run alembic init migrations
+uv sync
+uv run python -m app.migrate
+uv run uvicorn app.main:app --reload    # http://localhost:8000/api/health
+
+cd frontend                     # a second terminal, from the repository root
+npm ci
+npm run dev                     # http://localhost:5173, /api goes to port 8000
 ```
 
-Create the frontend separately with Vite before rerunning `setup_project.sh`
-if you want it to generate the frontend folders:
+The backend reads `DATABASE_URL` from the environment, not from `.env`. Its default,
+`postgresql+psycopg://modhub:modhub@127.0.0.1:5432/modhub`, matches the compose defaults.
+If `.env` changes `DB_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB`, set
+`DATABASE_URL` to match before you run the backend, for example with `DB_PORT=55432`:
 
 ```bash
-npm create vite@latest frontend -- --template react-ts
+export DATABASE_URL=postgresql+psycopg://modhub:modhub@127.0.0.1:55432/modhub
 ```
+
+Write `127.0.0.1`, not `localhost`: on Windows, `localhost` adds about 2 seconds to each connection.
+
+`npm run dev:mock` runs the frontend against Mock Service Worker, without the backend.
 
 ## Daily commands
 
-Once the backend and frontend are bootstrapped, these are the commands
-`AGENTS.md` expects every change to pass.
+These are the commands `AGENTS.md` expects every change to pass.
 
 Backend, from `backend/`:
 
@@ -77,12 +89,6 @@ npm run test
 npm run build
 ```
 
-Local stack (once `docker-compose.yml` lands):
-
-```bash
-docker compose up -d
-```
-
 ## Working with agents
 
 This repository is set up for agent-assisted spec-driven development.
@@ -90,7 +96,7 @@ This repository is set up for agent-assisted spec-driven development.
 - Claude Code reads `.claude/skills/` and `AGENTS.md`.
 - Codex / Antigravity read `.agents/skills/` and `AGENTS.md`.
 - Both skills must stay identical across the two folders. Run
-  `setup_spec_skills.sh` after editing, and commit both copies together.
+  `bash setup_spec_skills.sh` to install them, and again after editing; commit both copies together.
 
 The three workflow gates:
 
@@ -118,10 +124,9 @@ No design while a blocking question is open. No code before Gate 2.
 
 ## Decisions still open
 
-Tracked in `docs/adr/` once answered. The short list:
+Tracked in `docs/adr/` once answered (the proxy is Caddy, ADR 0003). The short list:
 
 - Staging environment (SCRUM-14 asks for one, the architecture has a single VM).
 - Scheduler concurrency with multiple API workers.
-- Caddy or Nginx as the proxy.
 - KMUTT SSO protocol (OIDC, SAML or CAS).
 - Backup strategy for promo images on the Docker volume.
