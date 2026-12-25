@@ -1,2 +1,2 @@
 export { SearchPage } from './SearchPage.tsx'
-export { parseSearchParams } from './useCourseSearch.ts'
+export { parseSearchParams } from './searchParams.ts'

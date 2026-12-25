@@ -1,0 +1,128 @@
+.screen {
+  max-width: 720px;
+  margin: 0 auto;
+  /* The app shell (SCRUM-14/T9) adds the 16px side margin of the design. */
+  padding: 24px 0;
+  color: var(--color-ink);
+  font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--color-orange);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.group {
+  margin: 0 0 16px;
+  padding: 0 8px;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The button is 44px high to be easy to tap; only the pill inside is painted. */
+.chip,
+.tag {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill {
+  display: block;
+  padding: 4px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-subtle);
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.tag .pill,
+.chip[aria-pressed='true'] .pill {
+  background: var(--color-orange);
+  color: var(--color-white);
+}
+
+.save {
+  display: block;
+  width: 100%;
+  max-width: 264px;
+  min-height: 56px;
+  margin: 24px auto 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-orange);
+  color: var(--color-white);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:focus-visible,
+.link:focus-visible,
+.save:focus-visible,
+.chip:focus-visible .pill,
+.tag:focus-visible .pill {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+.chip:focus-visible,
+.tag:focus-visible {
+  outline: 0;
+}

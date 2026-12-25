@@ -1,8 +1,6 @@
 import { useEffect, useRef, type FormEvent } from 'react'
 import styles from './SearchBar.module.css'
-
-// The limit of `q` in docs/api/openapi.yaml.
-const MAX_LENGTH = 300
+import { MAX_KEYWORD_LENGTH } from './searchParams.ts'
 
 type SearchBarProps = {
   q: string
@@ -40,9 +38,9 @@ export function SearchBar({ q, onSearch }: SearchBarProps) {
           enterKeyHint="search"
           className={styles.input}
           defaultValue={q}
-          maxLength={MAX_LENGTH}
+          maxLength={MAX_KEYWORD_LENGTH}
           aria-label="คำค้นหา"
-          placeholder="รหัสวิชา ชื่อวิชา หรือชื่ออาจารย์"
+          placeholder="ค้นหา"
         />
         <button type="submit" className={styles.submit} aria-label="ค้นหา">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
