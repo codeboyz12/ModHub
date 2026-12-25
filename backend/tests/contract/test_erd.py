@@ -6,6 +6,7 @@ from pathlib import Path
 ERD = Path(__file__).resolve().parents[3] / "docs" / "erd.md"
 CORE_TABLES = {
     "users",
+    "auth_sessions",
     "courses",
     "sections",
     "wishlists",

@@ -13,8 +13,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# No ORM models yet, so autogenerate has nothing to compare against.
-# Each story writes its own migration by hand.
+# Autogenerate is not used: each story writes its own migration by hand, and the ORM models
+# only describe the tables the migrations create.
 target_metadata = None
 
 

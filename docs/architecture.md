@@ -21,7 +21,7 @@ Scope (team decision, 2026-12-23):
 Browser (student, instructor)
    │ HTTPS
    ▼
-Proxy: Caddy or Nginx, port 443            (Open: choose one)
+Proxy: Caddy, port 443                     (ADR 0003)
    │ serves the React static build
    │ forwards /api/* to FastAPI
    ▼
@@ -37,7 +37,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 ## 3. Components
 
 ### 3.1 Edge proxy
-- Caddy or Nginx on port 443. **Open:** pick one and record it in `docs/adr/`.
+- Caddy on port 443 (ADR 0003). On a laptop and in CI it serves plain HTTP on port 8080 (`docker compose up -d`).
 - Terminates TLS, serves the built React files, forwards `/api/*` to FastAPI.
 
 ### 3.2 Frontend
@@ -81,7 +81,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 | Review guard | `review_guard.py` | Profanity filter (Thai and English) and passed course check |
 | Scheduler | `scheduler.py` | Daily jobs: registrar sync and embedding generation |
 
-Plus `config.py` (settings from environment variables), `db.py` (database session) and `errors.py` (domain errors).
+Plus `config.py` (settings from environment variables), `db.py` (database session), `errors.py` (domain errors and the RFC 9457 problem documents of every error response), `validation.py` (shared request-parameter types and the conversion of invalid input to `invalid_params`) and `request_log.py` (one JSON log line per request with a server-made request id, never the query string or any user data).
 
 ### 3.5 Data layer
 - One PostgreSQL database with the pgvector and pg_trgm extensions, one volume.
@@ -155,7 +155,7 @@ Do not decide these in code. Ask, then record the answer in `docs/adr/`.
 2. **Scheduler:** how daily jobs avoid running more than once when the API runs several workers.
 3. **Embedding load:** where embedding generation runs so it never slows user requests.
 4. **Promo image backup:** `pg_dump` covers only the database, not the images volume.
-5. **Proxy:** Caddy or Nginx.
+5. **Proxy:** answered: Caddy (ADR 0003).
 6. **SSO protocol:** OIDC, SAML or CAS.
 7. **Passed course data:** whether the registrar provides it. Without it, the passed course check (SCRUM-32) is dropped.
 8. **Eligible courses:** how the system knows which courses a student can register for. `docs/erd.md` stores neither the student's programme nor the programmes a course is open to, and the contract makes search and course detail public, so a visitor who is not signed in has no programme to filter by. See SCRUM-19 Q9.
