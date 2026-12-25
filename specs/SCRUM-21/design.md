@@ -26,6 +26,8 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 | `app/search/params.py` | `SearchParams`, built from the shared types of SCRUM-14/T6 | T1 |
 | `docs/architecture.md` | §3.4 and §4: keyword search without PyThaiNLP in Sprint 1 (see §9) | T3 |
 | `app/search/repository.py` | Filter by `dept`, `day`, `time`, with total and paging (T2). Keyword match and ranking (T3) | T2, T3 |
+| `app/search/service.py` | `search_courses`: passes `SearchParams` to the filter query and returns one page with the total (T2). `q` reaches it in T3 | T2, T3 |
+| `app/courses/__init__.py` | Exports `Course` and `Section`, so search reads them through the feature's public module | T2 |
 | `app/search/service.py`, `api.py`, `__init__.py` | The endpoint, the 501 of `mode=semantic`, cards from the `app.courses` schemas | T4 |
 | `app/main.py` | Mount the search router before the courses router (SCRUM-19 design §3) | T4 |
 | `app/courses/` | `GET /courses/departments`, registered before `/courses/{course_id}` | T5 |
