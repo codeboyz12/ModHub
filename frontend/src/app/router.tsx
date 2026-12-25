@@ -10,7 +10,7 @@ import {
 } from '@tanstack/react-router'
 import { MockLoginPage } from '../features/auth/index.ts'
 import { CourseDetailPage } from '../features/course_detail/index.ts'
-import { SearchPage, parseSearchParams } from '../features/search/index.ts'
+import { SearchPage, parseOffset, parseSearchParams } from '../features/search/index.ts'
 import { AppShell } from './AppShell.tsx'
 
 function ComingSoon({ title }: { title: string }) {
@@ -68,23 +68,32 @@ const indexRoute = createRoute({
 const searchRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: '/search',
-  validateSearch: parseSearchParams,
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): ReturnType<typeof parseSearchParams> & { offset?: number } => ({
+    ...parseSearchParams(raw),
+    offset: parseOffset(raw.offset),
+  }),
   component: function SearchRoute() {
     const navigate = searchRoute.useNavigate()
     const { history } = useRouter()
-    const { filters, ...params } = searchRoute.useSearch()
+    const { filters, offset, ...params } = searchRoute.useSearch()
     return (
       <SearchPage
         params={params}
+        offset={offset ?? 0}
         onChange={(search) => void navigate({ search })}
+        onPageChange={(nextOffset) =>
+          void navigate({ search: { ...params, offset: nextOffset > 0 ? nextOffset : undefined } })
+        }
         filtersOpen={filters === 1}
-        onOpenFilters={() => void navigate({ search: { ...params, filters: 1 } })}
+        onOpenFilters={() => void navigate({ search: { ...params, offset, filters: 1 } })}
         onCloseFilters={() => {
           // A link straight to the filter screen has no earlier page to go back to.
           if (history.canGoBack()) {
             history.back()
           } else {
-            void navigate({ search: params, replace: true })
+            void navigate({ search: { ...params, offset }, replace: true })
           }
         }}
         onSaveFilters={(search) => void navigate({ search, replace: true })}
