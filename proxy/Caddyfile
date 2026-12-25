@@ -1,5 +1,22 @@
 # Edge proxy (SCRUM-14 T11, ADR 0003). Plain HTTP on port 8080 on a laptop and in CI.
 # A site address without a domain gets no automatic HTTPS.
+
+# Caddy's own logs (errors, such as the API being down) follow SCRUM-14 design §6:
+# no query string (`q` may contain a person's name) and no headers.
+# There is no access log: the API writes the request log. A new `log` directive in
+# the site needs the same filter.
+{
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp [?].* ""
+				request>headers delete
+			}
+		}
+	}
+}
+
 :8080 {
 	encode zstd gzip
 

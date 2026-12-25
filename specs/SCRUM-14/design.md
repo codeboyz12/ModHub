@@ -163,6 +163,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 - `/auth/me` returns only the caller's own `id` (an opaque UUID, not the KMUTT student number), `name` and `role`.
 - `users.external_id` (the mock account now, the SSO subject later, possibly a student number) never appears in a response or a log. `reviews.student_id` is server-internal (SCRUM-30).
 - Request log fields: `time`, `level`, method, path without query string, route template, status, `duration_ms`, `request_id`. Never logged: query strings (`q` may contain a person's name), headers, cookies, bodies, user ids.
+- Caddy writes no access log; the API writes the request log. Caddy's own log lines, such as an error when the API is down, drop the query string and the request headers (`proxy/Caddyfile`).
 - The request id is made by the server; a client's `X-Request-ID` is ignored. The "unhandled exception" log message carries the same id, so a stack trace can be matched to its request line.
 - A log line is ASCII only (JSON escapes Thai as `\uXXXX`), so no line is lost on a non-UTF-8 stdout. An unhandled exception is logged as status 500 and raised again. A request cancelled before a response started is logged with `status: null`.
 - Problem documents never echo input values or stack traces.
