@@ -1,51 +1,19 @@
 """Migrations and the migrate command (SCRUM-14 R5)."""
 
-import os
 import subprocess
-import sys
-import uuid
-from collections.abc import Iterator
-from pathlib import Path
+from collections.abc import Callable
 
-import pytest
 from alembic.script import ScriptDirectory
-from sqlalchemy import create_engine, make_url, pool, text
+from sqlalchemy import create_engine, inspect, pool, text
 
 from app.migrate import alembic_config
-from app.shared.config import get_settings
 
-BACKEND_DIR = Path(__file__).resolve().parent.parent
-
-
-@pytest.fixture
-def empty_database_url() -> Iterator[str]:
-    """A new, empty database on the server in DATABASE_URL, dropped after the test."""
-    server_url = make_url(get_settings().database_url)
-    name = f"modhub_test_migrate_{uuid.uuid4().hex[:12]}"
-    # CREATE DATABASE and DROP DATABASE cannot run inside a transaction.
-    admin = create_engine(server_url, isolation_level="AUTOCOMMIT", poolclass=pool.NullPool)
-    with admin.connect() as connection:
-        connection.execute(text(f'CREATE DATABASE "{name}"'))
-    try:
-        yield server_url.set(database=name).render_as_string(hide_password=False)
-    finally:
-        with admin.connect() as connection:
-            connection.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-        admin.dispose()
+BackendModule = Callable[..., subprocess.CompletedProcess[str]]
 
 
-def run_migrate(database_url: str) -> list[str]:
+def run_migrate(backend_module: BackendModule, database_url: str) -> list[str]:
     """Run the documented command in a new process and return its stdout lines."""
-    result = subprocess.run(
-        [sys.executable, "-m", "app.migrate"],
-        cwd=BACKEND_DIR,
-        env={**os.environ, "DATABASE_URL": database_url},
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert result.returncode == 0, result.stderr
-    return result.stdout.splitlines()
+    return backend_module(database_url, "-m", "app.migrate").stdout.splitlines()
 
 
 def installed_extensions(database_url: str) -> set[str]:
@@ -57,18 +25,44 @@ def installed_extensions(database_url: str) -> set[str]:
         engine.dispose()
 
 
-def test_reports_applied_count(empty_database_url: str) -> None:
+def table_names(database_url: str) -> set[str]:
+    engine = create_engine(database_url, poolclass=pool.NullPool)
+    try:
+        return set(inspect(engine).get_table_names())
+    finally:
+        engine.dispose()
+
+
+def test_reports_applied_count(backend_module: BackendModule, empty_database_url: str) -> None:
     # Count the migrations in migrations/versions, so a story that adds one keeps this test green.
     script = ScriptDirectory.from_config(alembic_config())
     total = len(list(script.walk_revisions()))
     head = script.get_current_head()
     assert total >= 1
 
-    assert run_migrate(empty_database_url) == [f"Applied {total} migration(s), now at {head}"]
+    assert run_migrate(backend_module, empty_database_url) == [
+        f"Applied {total} migration(s), now at {head}"
+    ]
     assert {"vector", "pg_trgm"} <= installed_extensions(empty_database_url)
 
     # A second run finds nothing left to apply.
-    assert run_migrate(empty_database_url) == [f"Applied 0 migration(s), now at {head}"]
+    assert run_migrate(backend_module, empty_database_url) == [
+        f"Applied 0 migration(s), now at {head}"
+    ]
+
+
+def test_downgrade_to_the_baseline_and_back(
+    backend_module: BackendModule, empty_database_url: str
+) -> None:
+    # Every downgrade must work, so a bad migration can be rolled back.
+    run_migrate(backend_module, empty_database_url)
+    assert {"users", "auth_sessions"} <= table_names(empty_database_url)
+
+    backend_module(empty_database_url, "-m", "alembic", "downgrade", "0001")
+    assert not {"users", "auth_sessions"} & table_names(empty_database_url)
+
+    run_migrate(backend_module, empty_database_url)
+    assert {"users", "auth_sessions"} <= table_names(empty_database_url)
 
 
 def test_single_head() -> None:
