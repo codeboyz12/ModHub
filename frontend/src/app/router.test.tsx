@@ -31,10 +31,13 @@ describe('app router', () => {
   it.each([
     ['/search', 'ค้นหาวิชา'],
     ['/courses/101', 'รายละเอียดวิชา 101'],
-    ['/wishlist', 'รายการที่สนใจ'],
-    ['/timetable', 'ตารางเรียน'],
-    ['/instructor/courses', 'วิชาที่สอน'],
-    ['/instructor/feedback', 'ผลตอบรับ'],
+    ['/wishlist', 'Wishlist'],
+    ['/timetable', 'ตาราง'],
+    ['/reviews', 'รีวิว'],
+    ['/instructor/courses', 'หน้าหลักอาจารย์'],
+    ['/instructor/stats', 'สถิติ'],
+    ['/instructor/courses/new', 'เพิ่มรายวิชา'],
+    ['/instructor/feedback', 'การตอบกลับ'],
   ])('renders placeholder page for %s', async (path, expectedText) => {
     await renderAt(path)
     expect(screen.getByRole('main')).toHaveTextContent(expectedText)
@@ -46,5 +49,16 @@ describe('app router', () => {
     expect(
       screen.queryByRole('navigation', { name: 'เมนูหลัก' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('keeps the app shell navigation on unknown routes (404)', async () => {
+    await renderAt('/no-such-page')
+    expect(
+      screen.getByRole('navigation', { name: 'เมนูหลัก' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveTextContent('ไม่พบหน้าที่ต้องการ')
+    expect(
+      screen.getByRole('link', { name: 'กลับไปหน้าค้นหาวิชา' }),
+    ).toHaveAttribute('href', '/search')
   })
 })

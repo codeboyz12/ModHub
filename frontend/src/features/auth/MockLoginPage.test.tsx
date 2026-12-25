@@ -62,6 +62,11 @@ describe('sanitizeRedirectTo', () => {
     ['http://evil.example/wishlist', '/'],
     ['//evil.example', '/'],
     ['/\\evil.example', '/'],
+    ['/\t/evil.example', '/'],
+    ['/\n/evil.example', '/'],
+    ['/\r/evil.example', '/'],
+    ['/wishlist\u0000', '/'],
+    ['/wishlist\u007f', '/'],
     ['javascript:alert(1)', '/'],
     ['', '/'],
     [undefined, '/'],
@@ -156,6 +161,28 @@ describe('MockLoginPage (SCRUM-16 R13)', () => {
       expect(screen.getByText('หน้าหลัก')).toBeInTheDocument()
     },
   )
+
+  it('falls back to / when navigating to redirect_to throws after login', async () => {
+    const { router } = await renderLoginPage('/wishlist')
+    const originalNavigate = router.navigate.bind(router)
+    const navigateSpy = vi
+      .spyOn(router, 'navigate')
+      .mockImplementationOnce(() =>
+        Promise.reject(new DOMException('blocked', 'SecurityError')),
+      )
+      .mockImplementation((options) => originalNavigate(options))
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'เข้าสู่ระบบด้วยบัญชี KMUTT' }),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /student1/ }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/')
+    })
+    expect(navigateSpy).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('หน้าหลัก')).toBeInTheDocument()
+  })
 
   it('displays an alert when mock login fails with 401 unknown_account', async () => {
     server.use(

@@ -24,8 +24,8 @@ Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 ad
 | R3 | THE SYSTEM SHALL provide a documented bootstrap sequence (install dependencies, apply migrations, start the app) that a developer can run from a clean clone. | FND-03 |
 | R4 | WHEN a developer runs the documented start command on a clean clone, THE SYSTEM SHALL respond to a health-check endpoint on the configured port within 10 seconds. | AC2, FND-03, Q6 |
 | R5 | THE SYSTEM SHALL apply all declared migrations when the documented migrate command is run, and report the number of migrations applied. | FND-03 |
-| R6 | WHILE a user is signed in with role `student`, THE SYSTEM SHALL render the student navigation menu and hide every link marked instructor-only. | AC2, FND-04 |
-| R7 | WHILE a user is signed in with role `instructor`, THE SYSTEM SHALL render the instructor navigation menu and hide every link marked student-only. | AC2, FND-04 |
+| R6 | WHILE a user is signed in with role `student`, THE SYSTEM SHALL render the student navigation menu (หน้าหลัก, ตาราง, รีวิว, Wishlist) and hide every instructor link. | AC2, FND-04, Figma |
+| R7 | WHILE a user is signed in with role `instructor`, THE SYSTEM SHALL render the instructor navigation menu (หน้าหลัก, สถิติ, เพิ่มรายวิชา, การตอบกลับ) and hide every student link, including course search. | AC2, FND-04, Figma |
 | R8 | WHILE no user is signed in, THE SYSTEM SHALL render only the login entry point and the public links. | AC2, FND-04 |
 | R9 | IF an API handler raises a validation or domain error, THEN THE SYSTEM SHALL respond with an RFC 9457 problem document (`application/problem+json`) containing a stable error `code`, a human-readable `detail`, and the HTTP `status`. | FND-05, Q5 |
 | R10 | THE SYSTEM SHALL provide a shared input-validation helper that every API handler uses to validate request params before running business logic. | FND-05 |
@@ -34,6 +34,8 @@ Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 ad
 | R13 | WHEN CI passes on the default branch, THE SYSTEM SHALL deploy the built artefacts to the staging environment on Render and expose a reachable URL. | AC3, FND-06, Q3 |
 | R14 | IF any CI job fails, THEN THE SYSTEM SHALL block the deploy step and surface the failing job name in the pipeline report. | AC3, FND-06 |
 | R15 | WHILE a user is signed in with role `admin`, THE SYSTEM SHALL render the public links only, because Sprint 1 has no admin screens. | AC2, FND-04, Q4 |
+
+R6 and R7 name the links of the Figma menus since 2026-12-24: the PO decided that the menus follow Figma (GitHub issue #26).
 
 R1 leaves out `plan`, which FND-01 lists: the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing.
 

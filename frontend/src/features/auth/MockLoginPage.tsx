@@ -29,9 +29,15 @@ export function MockLoginPage({ redirectTo }: MockLoginPageProps) {
   async function handleSelectAccount(accountId: string) {
     try {
       await loginMutation.mutateAsync(accountId)
-      await router.navigate({ href: safeRedirectTo })
     } catch {
       // Mutation state displays the error message below.
+      return
+    }
+
+    try {
+      await router.navigate({ href: safeRedirectTo })
+    } catch {
+      await router.navigate({ to: '/' })
     }
   }
 

@@ -1,0 +1,17 @@
+# Edge proxy (SCRUM-14 T11, ADR 0003). Plain HTTP on port 8080 on a laptop and in CI.
+# A site address without a domain gets no automatic HTTPS.
+:8080 {
+	encode zstd gzip
+
+	# The API mounts every route under /api, so the path is passed on unchanged.
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# The React build. A path that is not a file is a route of the app: serve index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
