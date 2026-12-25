@@ -1,17 +1,27 @@
 import { useState } from 'react'
 import styles from './SearchFilters.module.css'
-import { DAYS, TIME_RANGES, type CourseSearchParams } from './searchParams.ts'
+import { DAYS, type CourseSearchParams } from './searchParams.ts'
+import {
+  START_TIMES,
+  TIME_PRESETS,
+  changeRange,
+  chosenPresets,
+  endTimesAfter,
+  rangeLabel,
+  splitRange,
+  togglePreset,
+} from './timeRanges.ts'
 import { useDepartments } from './useDepartments.ts'
 
 type ChipGroupProps<T> = {
   legend: string
   options: { value: T; label: string }[]
   selected: T[] | undefined
-  onSelect: (values: T[] | undefined) => void
+  onToggle: (value: T) => void
   /** Puts every option on its own line. */
   stacked?: boolean
   /** Adds a chip that stands for "no filter". */
-  withAll?: boolean
+  onClear?: () => void
 }
 
 /** The values without this one. An empty filter is no filter. */
@@ -20,22 +30,26 @@ function without<T>(values: T[], value: T) {
   return rest.length > 0 ? rest : undefined
 }
 
+function toggle<T>(values: T[] = [], value: T) {
+  return values.includes(value) ? without(values, value) : [...values, value]
+}
+
 /** Any number of choices: a chip adds its value, a second click removes it. */
 function ChipGroup<T extends string | number>({
   legend,
   options,
   selected = [],
-  onSelect,
+  onToggle,
   stacked = false,
-  withAll = false,
+  onClear,
 }: ChipGroupProps<T>) {
-  const chip = (key: string, label: string, pressed: boolean, next: T[] | undefined) => (
+  const chip = (key: string, label: string, pressed: boolean, onClick: () => void) => (
     <button
       key={key}
       type="button"
       className={styles.chip}
       aria-pressed={pressed}
-      onClick={() => onSelect(next)}
+      onClick={onClick}
     >
       <span className={styles.pill}>{label}</span>
     </button>
@@ -45,15 +59,63 @@ function ChipGroup<T extends string | number>({
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{legend}</legend>
       <div className={stacked ? styles.stack : styles.chips}>
-        {withAll && chip('all', 'ทั้งหมด', selected.length === 0, undefined)}
-        {options.map(({ value, label }) => {
-          const pressed = selected.includes(value)
-          const next = pressed ? without(selected, value) : [...selected, value]
-          return chip(String(value), label, pressed, next)
-        })}
+        {onClear && chip('all', 'ทั้งหมด', selected.length === 0, onClear)}
+        {options.map(({ value, label }) =>
+          chip(String(value), label, selected.includes(value), () => onToggle(value)),
+        )}
       </div>
     </fieldset>
   )
+}
+
+/** The times to choose from. A time from the URL that is not on a half hour is added. */
+function timeOptions(times: string[], current: string) {
+  return [...new Set([...times, current])].sort().map((time) => <option key={time}>{time}</option>)
+}
+
+type TimeRangesProps = {
+  ranges: string[]
+  onChange: (ranges: string[] | undefined) => void
+}
+
+/** One line for each chosen range, to change its start or end or remove it. */
+function TimeRanges({ ranges, onChange }: TimeRangesProps) {
+  return ranges.map((range, index) => {
+    const { start, end } = splitRange(range)
+    return (
+      // The index keeps the focus in the list while its time changes.
+      <div key={index} className={styles.range} role="group" aria-label={`ช่วงเวลาที่ ${index + 1}`}>
+        <label>
+          ตั้งแต่{' '}
+          <select
+            className={styles.time}
+            value={start}
+            onChange={(event) => onChange(changeRange(ranges, range, { start: event.target.value }))}
+          >
+            {timeOptions(START_TIMES, start)}
+          </select>
+        </label>
+        <label>
+          ถึง{' '}
+          <select
+            className={styles.time}
+            value={end}
+            onChange={(event) => onChange(changeRange(ranges, range, { end: event.target.value }))}
+          >
+            {timeOptions(endTimesAfter(start), end)}
+          </select>
+        </label>
+        <button
+          type="button"
+          className={styles.remove}
+          aria-label={`ลบช่วงเวลา ${rangeLabel(range)}`}
+          onClick={() => onChange(without(ranges, range))}
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+    )
+  })
 }
 
 type SearchFiltersProps = {
@@ -66,6 +128,8 @@ type SearchFiltersProps = {
 export function SearchFilters({ params, onSave, onBack }: SearchFiltersProps) {
   const [draft, setDraft] = useState(params)
   const departments = useDepartments()
+  const times = draft.time ?? []
+  const setTimes = (time: string[] | undefined) => setDraft({ ...draft, time })
 
   return (
     <main className={styles.screen}>
@@ -92,15 +156,15 @@ export function SearchFilters({ params, onSave, onBack }: SearchFiltersProps) {
         legend="วันที่เรียน"
         options={DAYS}
         selected={draft.day}
-        onSelect={(day) => setDraft({ ...draft, day })}
-        withAll
+        onToggle={(day) => setDraft({ ...draft, day: toggle(draft.day, day) })}
+        onClear={() => setDraft({ ...draft, day: undefined })}
       />
       <ChipGroup
         legend="ภาควิชา"
         options={(departments.data ?? []).map((code) => ({ value: code, label: code }))}
         selected={draft.dept}
-        onSelect={(dept) => setDraft({ ...draft, dept })}
-        withAll
+        onToggle={(dept) => setDraft({ ...draft, dept: toggle(draft.dept, dept) })}
+        onClear={() => setDraft({ ...draft, dept: undefined })}
       />
       {departments.isError && (
         <p role="alert">
@@ -112,11 +176,12 @@ export function SearchFilters({ params, onSave, onBack }: SearchFiltersProps) {
       )}
       <ChipGroup
         legend="เวลาเรียน"
-        options={TIME_RANGES}
-        selected={draft.time}
-        onSelect={(time) => setDraft({ ...draft, time })}
+        options={TIME_PRESETS}
+        selected={chosenPresets(times)}
+        onToggle={(preset) => setTimes(togglePreset(times, preset))}
         stacked
       />
+      <TimeRanges ranges={times} onChange={setTimes} />
 
       <button type="button" className={styles.save} onClick={() => onSave(draft)}>
         บันทึก
@@ -134,13 +199,19 @@ export function SelectedFilters({ params, onChange }: SelectedFiltersProps) {
   const { day = [], dept = [], time = [] } = params
   const selected = [
     ...DAYS.filter(({ value }) => day.includes(value)).map(({ value, label }) => ({
+      key: `day:${value}`,
       label,
       rest: { ...params, day: without(day, value) },
     })),
-    ...dept.map((code) => ({ label: code, rest: { ...params, dept: without(dept, code) } })),
-    ...TIME_RANGES.filter(({ value }) => time.includes(value)).map(({ value, label }) => ({
-      label,
-      rest: { ...params, time: without(time, value) },
+    ...dept.map((code) => ({
+      key: `dept:${code}`,
+      label: code,
+      rest: { ...params, dept: without(dept, code) },
+    })),
+    ...time.map((range) => ({
+      key: `time:${range}`,
+      label: rangeLabel(range),
+      rest: { ...params, time: without(time, range) },
     })),
   ]
 
@@ -150,9 +221,9 @@ export function SelectedFilters({ params, onChange }: SelectedFiltersProps) {
 
   return (
     <div className={styles.chips} role="group" aria-label="ตัวกรองที่เลือก">
-      {selected.map(({ label, rest }) => (
+      {selected.map(({ key, label, rest }) => (
         <button
-          key={label}
+          key={key}
           type="button"
           className={styles.tag}
           aria-label={`เอาตัวกรอง ${label} ออก`}
