@@ -5,6 +5,7 @@ import {
   createRoute,
   createRouter,
   redirect,
+  useRouter,
   type RouterHistory,
 } from '@tanstack/react-router'
 import { MockLoginPage } from '../features/auth/index.ts'
@@ -70,10 +71,23 @@ const searchRoute = createRoute({
   validateSearch: parseSearchParams,
   component: function SearchRoute() {
     const navigate = searchRoute.useNavigate()
+    const { history } = useRouter()
+    const { filters, ...params } = searchRoute.useSearch()
     return (
       <SearchPage
-        params={searchRoute.useSearch()}
+        params={params}
         onChange={(search) => void navigate({ search })}
+        filtersOpen={filters === 1}
+        onOpenFilters={() => void navigate({ search: { ...params, filters: 1 } })}
+        onCloseFilters={() => {
+          // A link straight to the filter screen has no earlier page to go back to.
+          if (history.canGoBack()) {
+            history.back()
+          } else {
+            void navigate({ search: params, replace: true })
+          }
+        }}
+        onSaveFilters={(search) => void navigate({ search, replace: true })}
       />
     )
   },

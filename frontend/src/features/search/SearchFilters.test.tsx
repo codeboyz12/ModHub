@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { server } from '../../mocks/server.ts'
@@ -23,7 +23,7 @@ describe('SearchFilters', () => {
     const router = await openFilters('/search')
     click(name)
     expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
-    expect(router.state.location.search).toEqual({})
+    expect(router.state.location.search).toEqual({ filters: 1 })
     click('บันทึก')
     await waitFor(() => expect(router.state.location.search).toEqual(search))
     expect(screen.getByRole('button', { name: `เอาตัวกรอง ${name} ออก` })).toBeInTheDocument()
@@ -33,8 +33,38 @@ describe('SearchFilters', () => {
     const router = await openFilters('/search?day=1')
     click('อังคาร')
     click('กลับ')
+    expect(await screen.findByRole('button', { name: 'เอาตัวกรอง จันทร์ ออก' })).toBeInTheDocument()
     expect(router.state.location.search).toEqual({ day: [1] })
-    expect(screen.getByRole('button', { name: 'เอาตัวกรอง จันทร์ ออก' })).toBeInTheDocument()
+  })
+
+  it('closes with the browser back button, and keeps the search and the typed text', async () => {
+    const router = await renderApp('/search?q=graph&day=1')
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'algebra' } })
+    click('ตัวกรอง')
+    fireEvent.click(await screen.findByRole('button', { name: 'อังคาร' }))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+
+    act(() => router.history.back())
+    expect(await screen.findByRole('textbox')).toHaveValue('algebra')
+    expect(screen.queryByRole('button', { name: 'บันทึก' })).not.toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ q: 'graph', day: [1] })
+  })
+
+  it('goes back to the earlier results after a save, not to the filter screen', async () => {
+    const router = await openFilters('/search?day=1')
+    click('อังคาร')
+    click('บันทึก')
+    await waitFor(() => expect(router.state.location.search).toEqual({ day: [1, 2] }))
+    act(() => router.history.back())
+    await waitFor(() => expect(router.state.location.search).toEqual({ day: [1] }))
+    expect(screen.queryByRole('button', { name: 'บันทึก' })).not.toBeInTheDocument()
+  })
+
+  it('closes a filter screen that was opened from a link', async () => {
+    const router = await renderApp('/search?day=1&filters=1')
+    click('กลับ')
+    expect(await screen.findByRole('textbox')).toBeInTheDocument()
+    expect(router.state.location.search).toEqual({ day: [1] })
   })
 
   it('puts two values of one filter in the URL and shows a tag for each', async () => {
@@ -95,7 +125,7 @@ describe('SearchFilters', () => {
       }),
     )
     click('ตัวกรอง')
-    click('ล้างทั้งหมด')
+    fireEvent.click(await screen.findByRole('button', { name: 'ล้างทั้งหมด' }))
     click('บันทึก')
     await waitFor(() => expect(router.state.location.search).toEqual({ q: 'graph' }))
     expect(screen.queryByRole('group', { name: 'ตัวกรองที่เลือก' })).not.toBeInTheDocument()
@@ -106,6 +136,20 @@ describe('SearchFilters', () => {
     expect(await screen.findByText('พบ 1 วิชา')).toBeInTheDocument()
     const tags = within(screen.getByRole('group', { name: 'ตัวกรองที่เลือก' }))
     expect(tags.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('drops a department and cuts a keyword that are longer than the contract allows', async () => {
+    let sent = new URLSearchParams()
+    server.use(
+      http.get('*/api/courses/search', ({ request }) => {
+        sent = new URL(request.url).searchParams
+        return HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0 })
+      }),
+    )
+    const longest = 'A'.repeat(32)
+    await renderApp(`/search?q=${'q'.repeat(301)}&dept=${longest}&dept=${longest}B`)
+    await waitFor(() => expect(sent.getAll('dept')).toEqual([longest]))
+    expect(sent.get('q')).toHaveLength(300)
   })
 
   it('offers a retry when the departments do not load', async () => {
