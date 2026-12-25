@@ -40,7 +40,7 @@ docker compose up -d            # the first run builds the images
 The database runs in Docker, and the backend and frontend run on your machine.
 
 ```bash
-docker compose up -d db         # PostgreSQL on localhost:5432
+docker compose up -d db         # PostgreSQL on 127.0.0.1:5432
 
 cd backend
 uv sync
@@ -51,6 +51,17 @@ cd frontend                     # a second terminal, from the repository root
 npm ci
 npm run dev                     # http://localhost:5173, /api goes to port 8000
 ```
+
+The backend reads `DATABASE_URL` from the environment, not from `.env`. Its default,
+`postgresql+psycopg://modhub:modhub@127.0.0.1:5432/modhub`, matches the compose defaults.
+If `.env` changes `DB_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB`, set
+`DATABASE_URL` to match before you run the backend, for example with `DB_PORT=55432`:
+
+```bash
+export DATABASE_URL=postgresql+psycopg://modhub:modhub@127.0.0.1:55432/modhub
+```
+
+Write `127.0.0.1`, not `localhost`: on Windows, `localhost` adds about 2 seconds to each connection.
 
 `npm run dev:mock` runs the frontend against Mock Service Worker, without the backend.
 

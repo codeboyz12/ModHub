@@ -22,7 +22,7 @@ Status: open questions answered 2026-12-22 (R2, R4, R9, R12, R13 updated, R15 ad
 | R1 | THE SYSTEM SHALL publish an ERD at a committed path covering entities user, course, section, wishlist, review, promo, and embedding, each with primary key, foreign keys, and column list. | AC1, FND-01 |
 | R2 | THE SYSTEM SHALL publish an OpenAPI 3.x document at `docs/api/openapi.yaml` describing every Sprint 1 endpoint (stories SCRUM-14, SCRUM-16, SCRUM-19, SCRUM-21) with its parameters or request body, success response, and error responses. Later sprints add their endpoints in their own contract tasks. | AC1, FND-02, Q7 |
 | R3 | THE SYSTEM SHALL provide a documented bootstrap sequence (install dependencies, apply migrations, start the app) that a developer can run from a clean clone. | FND-03 |
-| R4 | WHEN a developer runs the documented start command on a clean clone, THE SYSTEM SHALL respond to a health-check endpoint on the configured port within 10 seconds. | AC2, FND-03, Q6 |
+| R4 | WHEN a developer runs the documented start command on a clean clone, THE SYSTEM SHALL respond to a health-check endpoint on the configured port within 10 seconds of the database being ready. | AC2, FND-03, Q6 |
 | R5 | THE SYSTEM SHALL apply all declared migrations when the documented migrate command is run, and report the number of migrations applied. | FND-03 |
 | R6 | WHILE a user is signed in with role `student`, THE SYSTEM SHALL render the student navigation menu (หน้าหลัก, ตาราง, รีวิว, Wishlist) and hide every instructor link. | AC2, FND-04, Figma |
 | R7 | WHILE a user is signed in with role `instructor`, THE SYSTEM SHALL render the instructor navigation menu (หน้าหลัก, สถิติ, เพิ่มรายวิชา, การตอบกลับ) and hide every student link, including course search. | AC2, FND-04, Figma |
@@ -81,6 +81,7 @@ Options: (a) 5 s; (b) 10 s; (c) no bound for S1.
 Suggested default: (b), generous enough for cold-start and still useful in CI.
 Blocks: R4.
 **Answer (2026-12-22):** (b) 10 seconds.
+**Changed (2026-12-25):** the 10 seconds start when the database is ready. On a cold CI runner the first start of PostgreSQL alone took about 4 s, so the bound measured from `docker compose up -d` was 7 to 10.4 s and failed at random. The bound now covers the api and the proxy only.
 
 ### Q7 OpenAPI completeness bar for Gate 1
 Gap: AC1 says "every endpoint" but S1 has only a subset of planned endpoints.
