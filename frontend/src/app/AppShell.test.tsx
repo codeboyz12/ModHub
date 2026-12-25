@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MOCK_USERS, createCurrentUserHandler } from '../features/auth/handlers.ts'
-import type { CurrentUser } from '../features/auth/index.ts'
+import { CURRENT_USER_QUERY_KEY, type CurrentUser } from '../features/auth/index.ts'
 import { server } from '../mocks/server.ts'
 import { createAppRouter } from './router.tsx'
 
@@ -164,5 +164,74 @@ describe('AppShell', () => {
     expect(within(nav).queryByRole('link', { name: 'รายการที่สนใจ' })).not.toBeInTheDocument()
     expect(within(nav).queryByRole('link', { name: 'ตารางเรียน' })).not.toBeInTheDocument()
     expect(window.sessionStorage.getItem('modhub_mock_role')).toBeNull()
+  })
+
+  it('SCRUM-16 R14: keeps the user signed out when an in-flight /auth/me refetch is cancelled by logout', async () => {
+    window.sessionStorage.setItem('modhub_mock_role', 'student')
+    let callCount = 0
+    let markSlowMeStarted!: () => void
+    const slowMeStarted = new Promise<void>((resolve) => {
+      markSlowMeStarted = resolve
+    })
+    let resolveSlowMe!: () => void
+    const slowMe = new Promise<void>((resolve) => {
+      resolveSlowMe = resolve
+    })
+    let markLogoutCalled!: () => void
+    const logoutCalled = new Promise<void>((resolve) => {
+      markLogoutCalled = resolve
+    })
+
+    server.use(
+      http.get('*/api/auth/me', async () => {
+        callCount += 1
+        if (callCount > 1) {
+          markSlowMeStarted()
+          await slowMe
+        }
+        return HttpResponse.json(MOCK_USERS.student)
+      }),
+      http.post('*/api/auth/logout', () => {
+        window.sessionStorage.removeItem('modhub_mock_role')
+        markLogoutCalled()
+        return new Response(null, { status: 204 })
+      }),
+    )
+
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+    const history = createMemoryHistory({ initialEntries: ['/search'] })
+    const router = createAppRouter(history)
+    await router.load()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+
+    // Start an in-flight /auth/me refetch and ensure the request has actually begun.
+    const refetchPromise = queryClient.refetchQueries({
+      queryKey: CURRENT_USER_QUERY_KEY,
+    })
+    await slowMeStarted
+
+    fireEvent.click(screen.getByRole('button', { name: 'ออกจากระบบ' }))
+    await logoutCalled
+
+    // Let the slow /auth/me response arrive after logout returns so cancellation races with setQueryData(null).
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    resolveSlowMe()
+    await refetchPromise
+
+    expect(
+      await screen.findByRole('link', { name: 'เข้าสู่ระบบ' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(MOCK_USERS.student.name)).not.toBeInTheDocument()
   })
 })

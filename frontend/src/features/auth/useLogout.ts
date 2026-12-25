@@ -19,9 +19,10 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: logout,
-    onSuccess: () => {
-      // Cancel in-flight reads so stale responses cannot repopulate signed-in data.
-      void queryClient.cancelQueries()
+    onSuccess: async () => {
+      // Wait for cancellation (and its default revert) before clearing the user,
+      // otherwise a cancelled /auth/me refetch can restore the previous user after setQueryData(null).
+      await queryClient.cancelQueries()
       // Keep the ['auth', 'me'] entry attached so mounted observers like AppShell update immediately.
       queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null)
       // Reset all other cached queries (SCRUM-16 design §2) so active pages like /search refetch.
