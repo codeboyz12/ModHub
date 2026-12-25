@@ -45,7 +45,7 @@ async function renderDetailPage(courseId: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
-  return router
+  return { router, queryClient }
 }
 
 describe('CourseDetailPage', () => {
@@ -147,10 +147,15 @@ describe('CourseDetailPage', () => {
     ).toBeInTheDocument()
   })
 
-  it('renders an error state on 500 and recovers on retry', async () => {
+  it('renders an error state on 500, shows loading state while retrying, and recovers (R12)', async () => {
     let attempts = 0
+    let resolveRetry!: () => void
+    const pendingRetry = new Promise<void>((resolve) => {
+      resolveRetry = resolve
+    })
+
     server.use(
-      http.get('*/api/courses/:courseId', () => {
+      http.get('*/api/courses/:courseId', async () => {
         attempts += 1
         if (attempts === 1) {
           return HttpResponse.json(
@@ -167,6 +172,7 @@ describe('CourseDetailPage', () => {
             },
           )
         }
+        await pendingRetry
         return HttpResponse.json(mockCourses[0])
       }),
     )
@@ -178,9 +184,46 @@ describe('CourseDetailPage', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'ลองใหม่อีกครั้ง' }))
+
+    const status = await screen.findByRole('status')
+    expect(status).toHaveAttribute('aria-busy', 'true')
+    expect(status).toHaveTextContent('กำลังโหลดรายละเอียดวิชา...')
+
+    resolveRetry()
     expect(
       await screen.findByRole('heading', { name: 'MTH335' }),
     ).toBeInTheDocument()
+  })
+
+  it('keeps showing the loaded course when a background refetch fails with 500', async () => {
+    const { queryClient } = await renderDetailPage('101')
+
+    expect(
+      await screen.findByRole('heading', { name: 'MTH335' }),
+    ).toBeInTheDocument()
+
+    server.use(
+      http.get('*/api/courses/:courseId', () =>
+        HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Internal Server Error',
+            status: 500,
+            detail: 'Unexpected error',
+            code: 'internal_error',
+          },
+          {
+            status: 500,
+            headers: { 'Content-Type': 'application/problem+json' },
+          },
+        ),
+      ),
+    )
+
+    await queryClient.refetchQueries()
+
+    expect(screen.getByRole('heading', { name: 'MTH335' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('navigates from CourseCard to CourseDetailPage (R10)', async () => {

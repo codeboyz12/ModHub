@@ -22,10 +22,17 @@ export function CourseDetailPage({
   favoriteSlot,
 }: CourseDetailPageProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('details')
-  const { data: course, isPending, isError, error, isInvalidId, refetch } =
-    useCourse(courseId)
+  const {
+    data: course,
+    isPending,
+    isFetching,
+    isError,
+    error,
+    isInvalidId,
+    refetch,
+  } = useCourse(courseId)
 
-  if (isInvalidId || (isError && isCourseNotFound(error))) {
+  if (isInvalidId || (!course && isError && isCourseNotFound(error))) {
     return (
       <main className={styles.page}>
         <div className={styles.stateCard} role="status">
@@ -51,7 +58,7 @@ export function CourseDetailPage({
     )
   }
 
-  if (isError || !course) {
+  if (!course) {
     return (
       <main className={styles.page}>
         <div className={styles.stateCard} role="alert">
@@ -63,9 +70,11 @@ export function CourseDetailPage({
             <button
               type="button"
               className={styles.retryButton}
+              disabled={isFetching}
+              aria-busy={isFetching}
               onClick={() => void refetch()}
             >
-              ลองใหม่อีกครั้ง
+              {isFetching ? 'กำลังโหลด...' : 'ลองใหม่อีกครั้ง'}
             </button>
             <Link className={styles.backButton} to="/search">
               กลับไปหน้าค้นหาวิชา

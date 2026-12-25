@@ -328,6 +328,11 @@
   color: var(--color-white, #ffffff);
 }
 
+.retryButton:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .backButton {
   border: 1px solid var(--color-line, #d9dde5);
   background: var(--color-white, #ffffff);
