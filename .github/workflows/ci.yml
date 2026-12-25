@@ -178,13 +178,16 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker compose build
       - run: docker compose pull db
-      - name: /api/health through Caddy answers 200 within 10 s
+      # R4: the 10 s bound covers the api and the proxy, not the first start of PostgreSQL
+      # (decided by the PO 2026-12-25). The clock starts once the db is healthy.
+      - name: /api/health through Caddy answers 200 within 10 s of the database being ready
         run: |
+          docker compose up -d --wait db
           start=$(date +%s%3N)
           docker compose up -d
           until curl -fsS --max-time 2 -o /dev/null http://localhost:8080/api/health; do
             if [ $(( $(date +%s%3N) - start )) -ge 10000 ]; then
-              echo "::error::/api/health did not answer 200 within 10 s"
+              echo "::error::/api/health did not answer 200 within 10 s of the database being ready"
               exit 1
             fi
             sleep 0.2
