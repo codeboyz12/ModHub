@@ -3,9 +3,17 @@
 :8080 {
 	encode zstd gzip
 
+	# The commit this proxy image was built from. Render sets RENDER_GIT_COMMIT; the staging
+	# deploy job checks it (ADR 0004). Locally it is "dev".
+	header X-App-Version {$RENDER_GIT_COMMIT:dev}
+
 	# The API mounts every route under /api, so the path is passed on unchanged.
+	# On staging API_UPSTREAM is the api's public https URL, and Render routes by Host, so the
+	# Host header must name the upstream, not this site (ADR 0004).
 	handle /api/* {
-		reverse_proxy {$API_UPSTREAM:api:8000}
+		reverse_proxy {$API_UPSTREAM:api:8000} {
+			header_up Host {upstream_hostport}
+		}
 	}
 
 	# The React build. A path that is not a file is a route of the app: serve index.html.
