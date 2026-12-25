@@ -221,6 +221,11 @@ describe('CourseDetailPage', () => {
     )
 
     await queryClient.refetchQueries()
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['courses', 'detail', 101])?.status).toBe(
+        'error',
+      ),
+    )
 
     expect(screen.getByRole('heading', { name: 'MTH335' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
