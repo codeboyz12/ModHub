@@ -1,5 +1,12 @@
 # Edge proxy (SCRUM-14 T11, ADR 0003). Plain HTTP on port 8080 on a laptop and in CI.
 # A site address without a domain gets no automatic HTTPS.
+# Global options. No admin endpoint: nothing changes the config while the container runs,
+# and on Render the open admin port (127.0.0.1:2019) received the platform's health check
+# instead of :8080, which failed with 403 "host not allowed" (ADR 0004).
+{
+	admin off
+}
+
 :8080 {
 	encode zstd gzip
 
