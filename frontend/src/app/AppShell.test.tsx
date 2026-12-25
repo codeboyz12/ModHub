@@ -229,4 +229,37 @@ describe('AppShell', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText(MOCK_USERS.student.name)).not.toBeInTheDocument()
   })
+
+  it('SCRUM-16 R14: redirects to /search when logging out from /wishlist', async () => {
+    window.sessionStorage.setItem('modhub_mock_account_id', 'student1')
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
+    const history = createMemoryHistory({ initialEntries: ['/wishlist'] })
+    const router = createAppRouter(history)
+    await router.load()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText(MOCK_USERS.student.name)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/wishlist')
+
+    fireEvent.click(screen.getByRole('button', { name: 'ออกจากระบบ' }))
+
+    expect(
+      await screen.findByRole('link', { name: 'เข้าสู่ระบบ' }),
+    ).toHaveAttribute('href', '/api/auth/login')
+    expect(router.state.location.pathname).toBe('/search')
+    expect(await screen.findByRole('main')).toHaveTextContent('ค้นหาวิชา')
+    expect(links(screen.getByRole('navigation', { name: 'เมนูหลัก' }))).toEqual(
+      PUBLIC_LINKS,
+    )
+    expect(window.sessionStorage.getItem('modhub_mock_account_id')).toBeNull()
+  })
 })

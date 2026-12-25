@@ -1,4 +1,4 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import modhubAntUrl from '../assets/modhub-ant.svg'
 import { LogoutButton, useCurrentUser } from '../features/auth/index.ts'
@@ -10,6 +10,7 @@ export interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const navigate = useNavigate()
   const { data: user, isPending } = useCurrentUser()
   const menuItems = getMenuItems(isPending ? null : user?.role)
 
@@ -64,7 +65,7 @@ export function AppShell({ children }: AppShellProps) {
                     </span>
                     <span className={styles.userName}>{user.name}</span>
                   </span>
-                  <LogoutButton />
+                  <LogoutButton onLoggedOut={() => void navigate({ to: '/search' })} />
                 </div>
               ) : (
                 <a href="/api/auth/login" className={styles.loginLink}>
