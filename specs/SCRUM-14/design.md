@@ -62,7 +62,7 @@ An instructor has no link to course search, but `/search` still opens for everyo
 | File | Change | Task |
 |---|---|---|
 | `.github/workflows/ci.yml` | Jobs `backend-lint`, `backend-test`, `frontend-lint`, `frontend-test`, `contract`, `acceptance` on pull requests and on pushes to `main` | T10 |
-| `.github/workflows/ci.yml` | Job `stack-smoke`: builds the images, runs `docker compose up -d`, requires `/api/health` = 200 within 10 s | T11 |
+| `.github/workflows/ci.yml` | Job `stack-smoke`: builds the images, runs `docker compose up -d`, requires `/api/health` = 200 within 10 s of the database being healthy | T11 |
 | `.github/workflows/ci.yml` | Job `deploy-staging`: needs every other job, runs only on push to `main` | T12 |
 | `docker-compose.yml` | `db` (pgvector/pgvector:pg17, volume, health check every 1 s), `api` (waits for a healthy `db`), `proxy` (port 8080). Defaults are built in, so a clean clone needs no `.env` | T11 |
 | `proxy/Dockerfile`, `proxy/Caddyfile`, `.dockerignore` | Multi-stage: Node builds the React app, Caddy serves it. `/api/*` goes to `{$API_UPSTREAM}` (default `api:8000`), every other path falls back to `index.html` | T11 |
@@ -180,7 +180,7 @@ Codes reserved in the contract for Sprint 1 stories: `not_authenticated` 401, `u
 | R2 | CI `contract` job: `npm run gen:api` leaves `schema.d.ts` unchanged | CI | T10 |
 | R3 | CI `stack-smoke` follows the README Docker path from a clean checkout. The reviewer runs the hot-reload path by hand | CI, manual | T11 |
 | R4 | `backend/tests/health/test_health.py` (200 with `db: ok`; 503 problem when the database is down) | integration | T4 |
-| R4 | CI `stack-smoke`: `/api/health` through Caddy = 200 within 10 s of `docker compose up -d` | CI | T11 |
+| R4 | CI `stack-smoke`: `/api/health` through Caddy = 200 within 10 s of the database being healthy: `docker compose up -d --wait db`, then the clock starts and `docker compose up -d` runs | CI | T11 |
 | R5 | `backend/tests/test_migrate.py::test_reports_applied_count` (empty database → 1, rerun → 0), `::test_single_head` | integration | T5 |
 | R6 | `frontend/src/app/AppShell.test.tsx` "student sees student links and no instructor link" | component | T9 |
 | R7 | same file, "instructor sees instructor links, no student link and no course search" | component | T9 |
@@ -218,6 +218,6 @@ Open items:
 - **`/courses/departments`** is added so the SCRUM-21 department dropdown has data. It is not one of SCRUM-21's subtasks. Confirm with the SCRUM-21 owner.
 - **One meeting per section:** a section has one day and time. If registrar data has sections that meet twice a week, `sections` needs a child table. Check with the first CSV.
 - **No term column:** course `code` is unique. Several terms would need a term key.
-- **10-second health bound** on a cold CI runner (first database start included): measure in T11. If it fails, take it back to the Product Owner. Do not loosen the test.
+- **10-second health bound:** measured in T11 from `docker compose up -d`, it took 7 to 10.4 s on cold CI runners, about 4 s of it the first start of PostgreSQL, and failed at random. The Product Owner decided on 2026-12-25 to keep 10 s but start the clock once the database is healthy (R4, Q6).
 - **Render free tier** (sleep after idle, free Postgres expiry, private network on the free plan) is not verified for December 2026. T12 checks it, picks the database host (Render Postgres or Neon) and records both in ADR 0004. `API_UPSTREAM` may need the api's public URL.
 - A person must create the Render services, the database and the GitHub `staging` environment secrets before T12 can merge. Branch protection on `main` that requires the CI checks is a repository setting for an admin.
