@@ -28,7 +28,12 @@ export function AppShell() {
 
           <nav className={styles.nav} aria-label="เมนูหลัก">
             {menuItems.map((item) => (
-              <Link key={item.to} to={item.to} className={styles.navLink}>
+              <Link
+                key={item.to}
+                to={item.to}
+                className={styles.navLink}
+                activeOptions={{ exact: true, includeSearch: false }}
+              >
                 <span
                   className={styles.navIcon}
                   aria-hidden="true"
