@@ -9,6 +9,7 @@ CORE_TABLES = {
     "auth_sessions",
     "courses",
     "sections",
+    "course_programmes",
     "wishlists",
     "reviews",
     "promos",

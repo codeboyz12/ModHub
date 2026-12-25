@@ -51,18 +51,35 @@ def test_reports_applied_count(backend_module: BackendModule, empty_database_url
     ]
 
 
+AUTH_TABLES = {"users", "auth_sessions"}
+COURSE_TABLES = {"courses", "sections", "course_programmes"}
+
+
 def test_downgrade_to_the_baseline_and_back(
     backend_module: BackendModule, empty_database_url: str
 ) -> None:
     # Every downgrade must work, so a bad migration can be rolled back.
     run_migrate(backend_module, empty_database_url)
-    assert {"users", "auth_sessions"} <= table_names(empty_database_url)
+    assert AUTH_TABLES | COURSE_TABLES <= table_names(empty_database_url)
 
     backend_module(empty_database_url, "-m", "alembic", "downgrade", "0001")
-    assert not {"users", "auth_sessions"} & table_names(empty_database_url)
+    assert not (AUTH_TABLES | COURSE_TABLES) & table_names(empty_database_url)
 
     run_migrate(backend_module, empty_database_url)
-    assert {"users", "auth_sessions"} <= table_names(empty_database_url)
+    assert AUTH_TABLES | COURSE_TABLES <= table_names(empty_database_url)
+
+
+def test_downgrade_of_0003_keeps_the_users(
+    backend_module: BackendModule, empty_database_url: str
+) -> None:
+    # Undoing the course tables (SCRUM-19 T1) leaves the tables of 0002 in place.
+    run_migrate(backend_module, empty_database_url)
+    assert COURSE_TABLES <= table_names(empty_database_url)
+
+    backend_module(empty_database_url, "-m", "alembic", "downgrade", "0002")
+    tables = table_names(empty_database_url)
+    assert AUTH_TABLES <= tables
+    assert not COURSE_TABLES & tables
 
 
 def test_single_head() -> None:
