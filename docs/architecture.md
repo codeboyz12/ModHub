@@ -85,7 +85,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 
 ### 3.5 Data layer
 - One PostgreSQL database with the pgvector and pg_trgm extensions, one volume.
-- Main tables: users, courses, sections, wishlists, reviews, promos, course_embeddings. Columns, keys and owning stories: `docs/erd.md`.
+- Main tables: users, courses, sections, course_programmes, wishlists, reviews, promos, course_embeddings. Columns, keys and owning stories: `docs/erd.md`.
 - No table stores timetable plans: the timetable simulator draws them in the browser and saves nothing.
 - Embeddings live in `course_embeddings`, one row per course, with an HNSW index for semantic search. They are kept apart from `courses`, so the daily sync and the embedding job never write the same rows.
 - B-tree indexes for filters, trigram (pg_trgm) indexes for keyword search.
@@ -158,4 +158,4 @@ Do not decide these in code. Ask, then record the answer in `docs/adr/`.
 5. **Proxy:** answered: Caddy (ADR 0003).
 6. **SSO protocol:** OIDC, SAML or CAS.
 7. **Passed course data:** whether the registrar provides it. Without it, the passed course check (SCRUM-32) is dropped.
-8. **Eligible courses:** how the system knows which courses a student can register for. `docs/erd.md` stores neither the student's programme nor the programmes a course is open to, and the contract makes search and course detail public, so a visitor who is not signed in has no programme to filter by. See SCRUM-19 Q9.
+8. **Eligible courses:** answered: a programme per student and a list of open programmes per course, with mock data. Search shows a signed-in student only the courses open to their programme; course detail and visitors see every course (ADR 0005).

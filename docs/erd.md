@@ -13,6 +13,7 @@ erDiagram
     users ||--o{ auth_sessions : "signs in with"
     users |o--o{ sections : "teaches"
     courses ||--o{ sections : "has"
+    courses ||--o{ course_programmes : "open to"
     users ||--o{ wishlists : "saves"
     courses ||--o{ wishlists : "saved in"
     users |o--o{ reviews : "writes"
@@ -54,6 +55,10 @@ erDiagram
         smallint day_of_week "1 Monday to 7 Sunday"
         time start_time
         time end_time
+    }
+    course_programmes {
+        bigint course_id PK, FK
+        text programme PK "same codes as users.programme"
     }
     wishlists {
         uuid student_id PK, FK
@@ -121,19 +126,27 @@ Expired rows are ignored when read and deleted at the user's next sign-in. No cl
 | `name_en` | text | null |
 | `detail` | text | null |
 | `department` | text | department code, the `dept` search filter |
-| `credits` | smallint | |
+| `credits` | smallint | check `credits >= 0`, as the contract minimum |
 | `created_at`, `updated_at` | timestamptz | |
 
-### sections — SCRUM-19 (Sprint 1), decided except `instructor_id`
+### sections — SCRUM-19 (Sprint 1), decided
 | Column | Type | Rules |
 |---|---|---|
 | `section_id` | bigint | PK, identity |
 | `course_id` | bigint | FK `courses`, on delete cascade |
 | `section_no` | text | unique together with `course_id` |
-| `instructor_id` | uuid | null, FK `users`, on delete set null. **Proposed** (SCRUM-19 Q5) |
+| `instructor_id` | uuid | null, FK `users`, on delete set null (SCRUM-19 Q5). The import accepts only instructors' accounts; the database does not check the role |
 | `day_of_week` | smallint | check 1–7, ISO: 1 is Monday |
 | `start_time` | time | local time, Asia/Bangkok |
 | `end_time` | time | check `end_time > start_time` |
+
+### course_programmes — SCRUM-19 (Sprint 1), decided
+| Column | Type | Rules |
+|---|---|---|
+| `course_id` | bigint | PK part, FK `courses`, on delete cascade |
+| `programme` | text | PK part. The same codes as `users.programme` |
+
+A course without any row is open to every programme (SCRUM-19 R14, ADR 0005). Signed-in students with a known programme see only the courses open to it in search (SCRUM-21 R14); everyone else sees every course.
 
 ### wishlists — SCRUM-25 (Sprint 1), proposed (SCRUM-25 Q1–Q4)
 | Column | Type | Rules |
@@ -221,6 +234,7 @@ Expired rows are ignored when read and deleted at the user's next sign-in. No cl
 - **`reviews.student_id` เป็น set null:** ถ้าบัญชีนักศึกษาถูกลบ รีวิวยังมีประโยชน์กับคนอื่น จึงเก็บเนื้อหาไว้แต่ตัดตัวตนออก และ column นี้ห้ามอยู่ใน response ใดๆ (SCRUM-30)
 - **`wishlists` ใช้ `student_id` + `course_id` เป็น PK:** นักศึกษาหนึ่งคนบันทึกวิชาเดียวกันได้ครั้งเดียว key แบบนี้กันข้อมูลซ้ำได้โดยไม่ต้องมี id เพิ่ม และมี index แยกบน `course_id` ไว้นับว่าแต่ละวิชามีคนสนใจกี่คน (SCRUM-35)
 - **ลบวิชาที่มี wishlist หรือรีวิวไม่ได้ (restrict):** กันการลบวิชาโดยไม่ตั้งใจ จนกว่าจะมีขั้นตอนลบวิชาที่ตกลงกันแล้ว (SCRUM-33) แต่ section ลบตามวิชาได้ (cascade) เพราะ section ไม่มีความหมายถ้าไม่มีวิชา
+- **`course_programmes` เป็น table แยก:** เก็บว่าวิชาเปิดให้สาขาไหนลงได้ หนึ่งแถวต่อหนึ่งสาขา ถ้าวิชาไม่มีแถวเลยแปลว่าเปิดให้ทุกสาขา การ import แทนที่รายการของวิชานั้นทั้งชุด และลบวิชาแล้วแถวพวกนี้หายตามไปด้วย (ADR 0005)
 - **`course_embeddings` แยกจาก `courses`:** sync ข้อมูลจากทะเบียนทุกวันจะเขียนทับแถวใน `courses` ส่วน job สร้าง embedding เขียนแยกกัน ทั้งสองจะไม่แย่งเขียนแถวเดียวกัน `source_hash` บอกว่าข้อความของวิชาไหนเปลี่ยน ต้องสร้าง embedding ใหม่ และเปลี่ยน model ได้โดยไม่แตะ `courses` (`docs/architecture.md` เดิมเขียนว่าเป็น column ใน `courses` แก้แล้วใน PR นี้)
 - **ไม่มี table เก็บแผนตารางเรียน:** PO ตัดสินเมื่อ 2026-12-22 ว่าหน้าตารางเรียน (SCRUM-27) แค่วาดแผนให้ดูในหน้าเว็บ ไม่บันทึกข้อมูล จึงลบ `plans` และ `plan_sections` ออก แต่ยังเก็บ `sections` ไว้ เพราะการค้นหาด้วยวันและเวลา หน้ารายละเอียดวิชา และหน้าตารางเรียนเองต้องใช้วันและเวลาของแต่ละ section
 - **เวลาใช้ `timestamptz`:** เก็บเป็น UTC ไม่สับสนเรื่อง timezone ตอนนับสถิติรายวัน ส่วนเวลาเรียน (`start_time`, `end_time`) เป็นเวลาท้องถิ่นของตารางเรียน จึงใช้ `time` ธรรมดา
