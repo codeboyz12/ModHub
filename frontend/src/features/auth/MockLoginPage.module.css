@@ -1,0 +1,226 @@
+/* Matches Figma welcome screen (ModHub brand hero + bottom orange pill CTA). */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 48px 24px calc(48px + env(safe-area-inset-bottom));
+  background: var(--color-white, #ffffff);
+  font-family: Inter, 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
+}
+
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.brandLockup {
+  position: relative;
+  display: inline-block;
+  padding-top: 32px;
+  padding-right: 40px;
+}
+
+.ant {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  transform: rotate(19.32deg);
+}
+
+.wordmark {
+  margin: 0;
+  font-size: clamp(48px, 14vw, 64px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.wordmarkMod {
+  color: #484848;
+}
+
+.wordmarkHub {
+  color: var(--color-orange, #ff641d);
+}
+
+.tagline {
+  margin: 4px 0 0;
+  color: var(--color-muted, #6b6b6b);
+  font-size: clamp(14px, 4.2vw, 19px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.actionArea {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.primaryButton {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 90px;
+  background: var(--color-orange, #ff641d);
+  color: var(--color-white, #ffffff);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.primaryButton:hover {
+  background: var(--color-orange-dark, #a8400f);
+}
+
+.primaryButton:focus-visible {
+  outline: 2px solid var(--color-navy, #051540);
+  outline-offset: 2px;
+}
+
+.pickerCard {
+  width: 100%;
+  padding: 20px;
+  border: 1px solid var(--color-line, #d9dde5);
+  border-radius: 20px;
+  background: var(--color-white, #ffffff);
+  box-shadow: 0 8px 24px rgba(5, 20, 64, 0.14);
+}
+
+.pickerHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.pickerTitle {
+  margin: 0;
+  color: var(--color-navy, #051540);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.backButton {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line, #d9dde5);
+  border-radius: 90px;
+  background: var(--color-white, #ffffff);
+  color: var(--color-navy, #051540);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.backButton:hover {
+  background: var(--color-subtle, #f2f2f2);
+}
+
+.statusText {
+  margin: 8px 0;
+  color: var(--color-muted, #6b6b6b);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.errorText {
+  margin: 8px 0 0;
+  color: var(--color-error, #bc3037);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.accountList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.accountButton {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--color-line, #d9dde5);
+  border-radius: 12px;
+  background: var(--color-white, #ffffff);
+  color: var(--color-ink, #171717);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.accountButton:hover:not(:disabled) {
+  border-color: var(--color-orange, #ff641d);
+  background: var(--color-orange-soft, #fff0e8);
+}
+
+.accountButton:focus-visible {
+  outline: 2px solid var(--color-navy, #051540);
+  outline-offset: 2px;
+}
+
+.accountButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.accountInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.accountName {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-navy, #051540);
+}
+
+.accountId {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted, #6b6b6b);
+}
+
+.roleBadge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 90px;
+  background: var(--color-subtle, #f2f2f2);
+  color: var(--color-navy, #051540);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}

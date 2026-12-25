@@ -1,10 +1,15 @@
 import { Link, Outlet } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import modhubAntUrl from '../assets/modhub-ant.svg'
 import { useCurrentUser } from '../features/auth/index.ts'
 import styles from './AppShell.module.css'
 import { getMenuItems } from './menu.ts'
 
-export function AppShell() {
+export interface AppShellProps {
+  children?: ReactNode
+}
+
+export function AppShell({ children }: AppShellProps) {
   const { data: user, isPending } = useCurrentUser()
   const menuItems = getMenuItems(isPending ? null : user?.role)
 
@@ -68,7 +73,7 @@ export function AppShell() {
       </header>
 
       <div className={styles.content}>
-        <Outlet />
+        {children ?? <Outlet />}
       </div>
     </div>
   )

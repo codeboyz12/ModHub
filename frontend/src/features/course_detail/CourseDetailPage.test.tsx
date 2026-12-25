@@ -30,10 +30,7 @@ async function renderDetailPage(courseId: string) {
   const courseDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/courses/$courseId',
-    component: function DetailRoute() {
-      const params = courseDetailRoute.useParams()
-      return <CourseDetailPage courseId={params.courseId} />
-    },
+    component: () => <CourseDetailPage courseId={courseId} />,
   })
   const router = createRouter({
     routeTree: rootRoute.addChildren([searchRoute, courseDetailRoute]),

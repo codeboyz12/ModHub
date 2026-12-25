@@ -48,4 +48,23 @@ describe('app router', () => {
       await screen.findByRole('heading', { name: 'MTH335' }),
     ).toBeInTheDocument()
   })
+
+  it('renders /login/mock standalone without the app shell navigation', async () => {
+    await renderAt('/login/mock')
+    expect(screen.getByRole('main')).toHaveTextContent('KMUTT ELECTIVE PLANNER')
+    expect(
+      screen.queryByRole('navigation', { name: 'เมนูหลัก' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('keeps the app shell navigation on unknown routes (404)', async () => {
+    await renderAt('/no-such-page')
+    expect(
+      screen.getByRole('navigation', { name: 'เมนูหลัก' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('main')).toHaveTextContent('ไม่พบหน้าที่ต้องการ')
+    expect(
+      screen.getByRole('link', { name: 'กลับไปหน้าค้นหาวิชา' }),
+    ).toHaveAttribute('href', '/search')
+  })
 })
