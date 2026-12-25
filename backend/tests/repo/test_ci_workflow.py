@@ -59,3 +59,16 @@ def test_has_lint_unit_and_contract_jobs() -> None:
         run_lines = "\n".join(step.get("run", "") for step in job["steps"])
         for command in commands:
             assert command in run_lines, f"{name} does not run `{command}`"
+
+
+def test_stack_smoke_starts_the_clock_once_the_database_is_ready() -> None:
+    # R4 (changed 2026-12-25): the 10 s bound covers the api and the proxy, not the first
+    # start of PostgreSQL. So the db must be healthy before the clock starts.
+    steps = load_workflow()["jobs"]["stack-smoke"]["steps"]
+    health = next(step["run"] for step in steps if "-ge 10000" in step.get("run", ""))
+    lines = [line.strip() for line in health.splitlines()]
+
+    wait_db = lines.index("docker compose up -d --wait db")
+    clock = next(i for i, line in enumerate(lines) if line.startswith("start=$(date"))
+    up_all = lines.index("docker compose up -d")
+    assert wait_db < clock < up_all
