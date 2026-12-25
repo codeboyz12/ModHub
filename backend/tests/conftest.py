@@ -7,10 +7,16 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
+import yaml
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 from sqlalchemy import Engine, create_engine, make_url, pool, text
 from sqlalchemy.orm import Session
 
@@ -18,6 +24,8 @@ from app.main import create_app
 from app.shared.config import get_settings
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+CONTRACT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml"
+CONTRACT_URI = "urn:modhub:openapi"
 
 
 @pytest.fixture
@@ -106,3 +114,35 @@ def db_session(migrated_engine: Engine) -> Iterator[Session]:
         finally:
             session.close()
             transaction.rollback()
+
+
+@pytest.fixture(scope="session")
+def problem_validator() -> Draft202012Validator:
+    """Validates against components.schemas.Problem, following its $ref to InvalidParam."""
+    spec = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+    registry = Registry().with_resource(
+        CONTRACT_URI, Resource.from_contents(spec, default_specification=DRAFT202012)
+    )
+    return Draft202012Validator(
+        {"$ref": f"{CONTRACT_URI}#/components/schemas/Problem"}, registry=registry
+    )
+
+
+@pytest.fixture
+def assert_problem(
+    problem_validator: Draft202012Validator,
+) -> Callable[[httpx.Response, int, str], dict[str, Any]]:
+    """Assert the response is a problem document with this status and code; return its body."""
+
+    def check(response: httpx.Response, status: int, code: str) -> dict[str, Any]:
+        assert response.status_code == status
+        assert response.headers["content-type"] == "application/problem+json"
+        body = response.json()
+        problem_validator.validate(body)
+        assert body["status"] == status
+        assert body["code"] == code
+        assert body["type"] == "about:blank"
+        assert body["instance"] == response.request.url.path
+        return body
+
+    return check
