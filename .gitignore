@@ -7,3 +7,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# Local overrides for docker compose. The template is .env.example.
+.env
