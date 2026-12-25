@@ -31,13 +31,15 @@ describe('LogoutButton (SCRUM-16 R14)', () => {
     window.sessionStorage.clear()
   })
 
-  it('posts to /auth/logout, clears stored role and query cache, and notifies caller', async () => {
+  it('posts to /auth/logout, clears stored role and account, clears query cache, and notifies caller', async () => {
     window.sessionStorage.setItem('modhub_mock_role', 'student')
+    window.sessionStorage.setItem('modhub_mock_account_id', 'student1')
     let called = false
     server.use(
       http.post('*/api/auth/logout', () => {
         called = true
         window.sessionStorage.removeItem('modhub_mock_role')
+        window.sessionStorage.removeItem('modhub_mock_account_id')
         return new Response(null, { status: 204 })
       }),
     )
@@ -52,6 +54,7 @@ describe('LogoutButton (SCRUM-16 R14)', () => {
     })
     expect(called).toBe(true)
     expect(window.sessionStorage.getItem('modhub_mock_role')).toBeNull()
+    expect(window.sessionStorage.getItem('modhub_mock_account_id')).toBeNull()
     expect(queryClient.getQueryData(CURRENT_USER_QUERY_KEY)).toBeNull()
     expect(queryClient.getQueryData(['courses', 'search'])).toBeUndefined()
   })
