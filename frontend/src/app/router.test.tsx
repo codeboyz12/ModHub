@@ -30,10 +30,13 @@ describe('app router', () => {
 
   it.each([
     ['/search', 'ค้นหาวิชา'],
-    ['/wishlist', 'รายการที่สนใจ'],
-    ['/timetable', 'ตารางเรียน'],
-    ['/instructor/courses', 'วิชาที่สอน'],
-    ['/instructor/feedback', 'ผลตอบรับ'],
+    ['/wishlist', 'Wishlist'],
+    ['/timetable', 'ตาราง'],
+    ['/reviews', 'รีวิว'],
+    ['/instructor/courses', 'หน้าหลักอาจารย์'],
+    ['/instructor/stats', 'สถิติ'],
+    ['/instructor/courses/new', 'เพิ่มรายวิชา'],
+    ['/instructor/feedback', 'การตอบกลับ'],
   ])('renders placeholder page for %s', async (path, expectedText) => {
     await renderAt(path)
     expect(screen.getByRole('main')).toHaveTextContent(expectedText)

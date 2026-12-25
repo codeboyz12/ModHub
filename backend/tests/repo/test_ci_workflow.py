@@ -1,4 +1,5 @@
-"""The CI workflow runs lint, unit and contract jobs on main and on pull requests (SCRUM-14 R12)."""
+"""The CI workflow runs lint, unit and contract jobs on main and on pull requests (SCRUM-14 R12),
+and starts the Docker stack on a clean checkout (`stack-smoke`, R3 and R4)."""
 
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,13 @@ REQUIRED_COMMANDS = {
         "git diff --exit-code -- frontend/src/shared/api/schema.d.ts",
     ],
     "acceptance": ["uv sync --locked", "uv run pytest ../tests/acceptance"],
+    "stack-smoke": [
+        "docker compose build",
+        "docker compose up -d",
+        "http://localhost:8080/api/health",
+        "-ge 10000",
+        "docker compose down -v",
+    ],
 }
 
 

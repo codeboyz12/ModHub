@@ -6,7 +6,8 @@ Every 4xx and 5xx response of the API is built by `problem_response` in this mod
 - an HTTPException that FastAPI or Starlette raise: 401 `not_authenticated`, 403 `forbidden`,
   404 `not_found` (unknown route), 405 `method_not_allowed`, each with a fixed detail and the
   exception's headers;
-- any other exception: 500 `internal_error`. The stack trace goes to the log only.
+- any other exception: 500 `internal_error`. The stack trace goes to the log only, with the
+  request id of app.shared.request_log, which this response also carries in X-Request-ID.
 
 A `detail` or `reason` never repeats the value the user sent.
 """
@@ -135,9 +136,16 @@ async def _handle_http_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    # Starlette runs this handler outside every user middleware, so the request log cannot add
+    # X-Request-ID to this response. It left the id in the request state for us.
+    request_id = getattr(request.state, "request_id", None)
     # The trace may hold request data, so it goes to the server log and never to the client.
-    logger.exception("unhandled exception", exc_info=exc)
-    return _internal_error(request)
+    # The request id matches it to the request log line.
+    logger.exception("unhandled exception (request_id=%s)", request_id or "-", exc_info=exc)
+    response = _internal_error(request)
+    if request_id:
+        response.headers["X-Request-ID"] = request_id
+    return response
 
 
 def _internal_error(request: Request) -> JSONResponse:

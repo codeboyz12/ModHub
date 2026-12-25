@@ -39,6 +39,8 @@ Scope change 2026-12-23: the courses are department electives, starting with the
 | R13 | THE SYSTEM SHALL maintain database indexes on the columns used by the filters (department, day_of_week, start_time, instructor) so the course-search endpoint responds within 300 ms (p95) on the seeded dataset. | SRCH-11 |
 | R14 | WHILE a student with a known programme is signed in, THE SYSTEM SHALL return only the courses open to that programme in search results. | AC5, SCRUM-19 Q9 |
 | R15 | WHILE no student with a known programme is signed in, THE SYSTEM SHALL return every course that matches the search. | AC5, SCRUM-19 Q9 |
+| R16 | WHEN a student chooses one or more time presets (Morning, Afternoon, Evening), THE SYSTEM SHALL fill in their time ranges and join ranges that touch or overlap into one range. | AC1, SRCH-02, Q8 |
+| R17 | WHEN a student changes the start or end of a chosen time range, THE SYSTEM SHALL filter by the changed range. | AC1, SRCH-02, Q8 |
 
 ## Open questions
 ### Q1 Query param names and shapes
@@ -90,6 +92,13 @@ Options: (a) exact code match first, then name prefix, then name substring, then
 Suggested default: (a), transparent and easy to explain at UAT; (b) can come once the dataset grows.
 Blocks: R2.
 **Answer (2026-12-23):** (a) exact code, then prefix, then substring, then instructor name.
+
+### Q8 Time filter when classes do not fit the presets
+Gap: classes start and end at many times. With three fixed ranges a section such as 08:00-11:00 or 11:00-14:00 is in no range, so the time filter never finds it (SCRUM-151, GitHub issue #24).
+Options: (a) filter by start time only; (b) the student types the free time; (c) the presets fill in a range that the student can change, and touching ranges become one; (d) match any overlap.
+Suggested default: (a), the least work.
+Blocks: R16, R17.
+**Answer (2026-12-24):** (c), decided in the team meeting (GitHub issues #24 and #29). The matching rule and the contract stay as they are.
 
 ## Dependencies
 - SCRUM-14: OpenAPI contract (FND-02), shared validation and error format (FND-05), app shell (FND-04), migrations (FND-03).
