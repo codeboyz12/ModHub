@@ -157,11 +157,11 @@ A course without any row is open to every programme (SCRUM-19 R14, ADR 0005). Si
 
 The database does not check that `student_id` belongs to a student; the endpoint of SCRUM-26 checks the role.
 
-### reviews — SCRUM-30 (Sprint 1), proposed (SCRUM-30 Q1–Q4, Q6)
+### reviews — SCRUM-30 (Sprint 1), decided
 | Column | Type | Rules |
 |---|---|---|
 | `review_id` | bigint | PK, identity |
-| `course_id` | bigint | FK `courses`, on delete restrict |
+| `course_id` | bigint | FK `courses`, on delete restrict (SCRUM-30 Q4). Index on its own, for the reviews of a course (SCRUM-31) |
 | `student_id` | uuid | null, FK `users`, on delete set null. **Server-internal: never in a response or a log** |
 | `rating` | smallint | check 1–5 |
 | `review_text` | varchar(2000) | |

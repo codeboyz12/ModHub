@@ -20,7 +20,7 @@ One migration and one model, plus one function that turns a review into its publ
 | File | Change | Task |
 |---|---|---|
 | `backend/migrations/versions/` | One revision: `reviews` | T1 |
-| `backend/app/reviews/models.py` | `Review` | T1 |
+| `backend/app/reviews/models.py`, `__init__.py` | `Review` | T1 |
 | `docs/erd.md` | `reviews` changes from proposed to decided | T1 |
 | `backend/app/reviews/service.py`, `__init__.py` | `to_public_review(fields)`: copies only `review_id`, `course_id`, `rating`, `review_text`, `created_at` and `updated_at`. If `student_id` is among the fields, it is dropped and a warning is logged | T2 |
 | `backend/tests/contract/test_privacy.py` | No schema in the contract has a `student_id` property | T2 |
@@ -29,7 +29,7 @@ One migration and one model, plus one function that turns a review into its publ
 No change. The privacy test reads the contract, so it also covers the endpoints of later sprints.
 
 ## 4. Data
-**Ask first: schema change.** `reviews` as in `docs/erd.md`, with a check on `rating`, `varchar(2000)` and a unique (`student_id`, `course_id`).
+**Ask first: schema change.** `reviews` as in `docs/erd.md`, with a check on `rating`, `varchar(2000)` and a unique (`student_id`, `course_id`). `course_id` also has an index of its own, for reading the reviews of one course (SCRUM-31): the unique index starts with `student_id`, so it does not serve that.
 
 PostgreSQL treats nulls as different, so several reviews whose student was deleted can stay on one course. That is what R8 needs.
 
