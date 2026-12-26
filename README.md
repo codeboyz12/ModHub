@@ -45,6 +45,7 @@ docker compose up -d db         # PostgreSQL on 127.0.0.1:5432
 cd backend
 uv sync
 uv run python -m app.migrate
+uv run python -m app.seed       # test accounts, safe to run again
 uv run uvicorn app.main:app --reload    # http://localhost:8000/api/health
 
 cd frontend                     # a second terminal, from the repository root
