@@ -1,12 +1,15 @@
 import { SearchBar } from './SearchBar.tsx'
 import { SearchFilters, SelectedFilters } from './SearchFilters.tsx'
 import styles from './SearchPage.module.css'
+import { SearchResults } from './SearchResults.tsx'
 import type { CourseSearchParams } from './searchParams.ts'
 import { useCourseSearch } from './useCourseSearch.ts'
 
 type SearchPageProps = {
   params: CourseSearchParams
+  offset: number
   onChange: (params: CourseSearchParams) => void
+  onPageChange: (offset: number) => void
   /** The filter screen has its own history entry, so the back button closes it. */
   filtersOpen: boolean
   onOpenFilters: () => void
@@ -16,13 +19,15 @@ type SearchPageProps = {
 
 export function SearchPage({
   params,
+  offset,
   onChange,
+  onPageChange,
   filtersOpen,
   onOpenFilters,
   onCloseFilters,
   onSaveFilters,
 }: SearchPageProps) {
-  const { data } = useCourseSearch(params)
+  const { data, isPending, isFetching, isError, error, refetch } = useCourseSearch(params, offset)
 
   return (
     <>
@@ -56,8 +61,15 @@ export function SearchPage({
           <h2 id="results-title" className={styles.subtitle}>
             รายวิชา
           </h2>
-          {/* SCRUM-21/T9 replaces the count with the course cards and their states. */}
-          <p role="status">{data && `พบ ${data.total} วิชา`}</p>
+          <SearchResults
+            data={data}
+            isPending={isPending}
+            isFetching={isFetching}
+            isError={isError}
+            error={error}
+            onRetry={() => void refetch()}
+            onPageChange={onPageChange}
+          />
         </section>
       </main>
     </>
