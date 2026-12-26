@@ -76,7 +76,7 @@ The time filter offers the three ranges of the Figma file: Morning sends `08:30-
 
 The presets are a shortcut for a range the student can change (Q8, R16, R17). All of this happens in the frontend, before the request:
 - Ranges that touch or overlap are joined. Morning + Afternoon sends `time=08:30-16:30`; Morning + Evening stays two ranges.
-- Each chosen range shows a start and an end in steps of 30 minutes, and a way to remove it. The end list only offers times after the start, and its last value is 23:59.
+- Each chosen range shows a start and an end in steps of 30 minutes, and a way to remove it. The end list only offers times after the start, and its last value is 23:59. A new start at or after the end moves the end to the next step.
 - A preset looks chosen while its whole range is inside a chosen range. Choosing it again removes the range it is in, and the other presets inside that range stay chosen.
 - The page URL holds the joined ranges. Any valid `HH:MM-HH:MM` with its start before its end is kept; anything else is dropped.
 

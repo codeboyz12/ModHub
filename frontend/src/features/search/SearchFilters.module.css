@@ -97,6 +97,36 @@
   color: var(--color-white);
 }
 
+.range {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 8px;
+}
+
+/* 16px text, because iOS zooms in on a smaller field. */
+.time {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-input);
+  background: var(--color-white);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.remove {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
 .save {
   display: block;
   width: 100%;
@@ -116,6 +146,8 @@
 .back:focus-visible,
 .link:focus-visible,
 .save:focus-visible,
+.time:focus-visible,
+.remove:focus-visible,
 .chip:focus-visible .pill,
 .tag:focus-visible .pill {
   outline: 2px solid var(--color-navy);
