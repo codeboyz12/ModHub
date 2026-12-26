@@ -69,6 +69,7 @@ Matching rules:
 - `dept`, `day` and `time` each take several values: `?day=1&day=3&time=08:30-12:30`. A filter matches when one of its values matches, and every filter sent must match. A value sent twice counts once.
 - `day` and `time` must hold for the same section: its day is one of the `day` values and it lies inside one of the `time` ranges. A card lists only the sections that match.
 - `q` is normalised with `shared/thai_text.py` (SCRUM-19/T3), then split on spaces. Every word must match some field, so "คณิต สมชาย" finds a course by name and instructor together.
+- An instructor name matches when that instructor teaches any section of the course. `day` and `time` still decide which sections the card lists. A `q` that normalises to nothing, such as only zero-width characters, counts as no `q`.
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
