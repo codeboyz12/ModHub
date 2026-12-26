@@ -24,7 +24,7 @@ erDiagram
 
     users {
         uuid user_id PK
-        text external_id UK "provider subject, never returned"
+        text external_id UK "provider subject, never returned except for mock accounts"
         text name
         text role "student, instructor or admin"
         text programme "nullable, server-internal"
@@ -101,7 +101,7 @@ Every timestamp is `timestamptz` (stored in UTC) with default `now()`. Every col
 | Column | Type | Rules |
 |---|---|---|
 | `user_id` | uuid | PK, default `gen_random_uuid()`. Returned as the opaque `id` of `/auth/me` |
-| `external_id` | text | unique. The login provider's id: the test account now, the SSO subject later. Never returned, never logged |
+| `external_id` | text | unique. The login provider's id: the test account now, the SSO subject later. Never logged, and never returned, with one exception: while the login provider is `mock`, `/auth/mock/accounts` returns it as `account_id`, for the invented test accounts only (SCRUM-16 design §9) |
 | `name` | text | |
 | `role` | text | check in (`student`, `instructor`, `admin`) |
 | `programme` | text | null. Programme code of a student (SCRUM-19 Q9). Null for instructors, admins and students whose programme is not known. **Server-internal: never in a response or a log** |
@@ -231,7 +231,7 @@ The database does not check that `student_id` belongs to a student; the endpoint
 
 ### เหตุผลของการออกแบบ
 - **`users.user_id` เป็น uuid แต่ table อื่นเป็นตัวเลข:** id ของผู้ใช้ถูกส่งออกไปใน `/auth/me` ถ้าเป็นเลขเรียง คนอื่นเดาได้ว่ามีผู้ใช้กี่คน และลองไล่เลขได้ uuid เดาไม่ได้ ส่วน id ของวิชาและ section เป็นข้อมูลสาธารณะอยู่แล้ว ใช้ตัวเลขที่สั้นและอ่านง่ายกว่า
-- **`external_id` แยกจาก `user_id`:** `external_id` คือ id จากระบบ login ซึ่งต่อไปอาจเป็นรหัสนักศึกษา จึงเก็บไว้ใช้จับคู่ตอน login เท่านั้น ไม่ส่งออกไปและไม่เขียนลง log ตามกฎห้ามเปิดเผยตัวตนนักศึกษา
+- **`external_id` แยกจาก `user_id`:** `external_id` คือ id จากระบบ login ซึ่งต่อไปอาจเป็นรหัสนักศึกษา จึงเก็บไว้ใช้จับคู่ตอน login เท่านั้น ไม่ส่งออกไปและไม่เขียนลง log ตามกฎห้ามเปิดเผยตัวตนนักศึกษา มีข้อยกเว้นเดียว: ตอนที่ login provider เป็น `mock` endpoint `/auth/mock/accounts` จะส่งค่านี้ออกไปในชื่อ `account_id` เฉพาะบัญชีทดสอบที่แต่งขึ้น ส่วนการห้ามเขียนลง log ไม่มีข้อยกเว้น
 - **`auth_sessions` เก็บแค่ hash ของ cookie:** ถ้าฐานข้อมูลรั่ว คนที่ได้ไปก็เอา hash มาใช้แทน cookie เพื่อเข้าระบบในนามคนอื่นไม่ได้ ระบบแค่ hash ค่าใน cookie ที่ส่งมาแล้วเทียบกับที่เก็บไว้ และการลบแถวก็ทำให้ logout ได้จริงฝั่ง server (SCRUM-16 R8)
 - **`reviews.student_id` เป็น set null:** ถ้าบัญชีนักศึกษาถูกลบ รีวิวยังมีประโยชน์กับคนอื่น จึงเก็บเนื้อหาไว้แต่ตัดตัวตนออก และ column นี้ห้ามอยู่ใน response ใดๆ (SCRUM-30)
 - **`wishlists` ใช้ `student_id` + `course_id` เป็น PK:** นักศึกษาหนึ่งคนบันทึกวิชาเดียวกันได้ครั้งเดียว key แบบนี้กันข้อมูลซ้ำได้โดยไม่ต้องมี id เพิ่ม และมี index แยกบน `course_id` ไว้นับว่าแต่ละวิชามีคนสนใจกี่คน (SCRUM-35)

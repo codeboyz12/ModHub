@@ -61,6 +61,8 @@ R5 and R6 say `GET /me`; the contract names it `GET /auth/me`.
 
 Provider switch (R9): with `AUTH_PROVIDER=sso`, `/auth/login` redirects to `SSO_LOGIN_URL` and both `/auth/mock/*` endpoints answer 404. `/auth/me`, `/auth/logout` and the cookie stay the same. The SSO callback belongs to SCRUM-18.
 
+Startup checks (added in T4, 2026-12-27): the API does not start when `AUTH_PROVIDER=sso` has no http(s) `SSO_LOGIN_URL`, nor when `APP_ENV=production` runs with `AUTH_PROVIDER=mock`. `mock` is the default, so a forgotten setting would otherwise let anyone sign in as a test account in production.
+
 ## 4. Data
 
 **Ask first: schema change.** One migration, owned by T1.
@@ -110,7 +112,7 @@ Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented na
 | R4 | same file, `::test_unknown_account_is_401_without_user_data` | integration | T4 |
 | R5, R6 | `backend/tests/auth/test_session.py::test_me_returns_the_caller`, `::test_me_without_session_is_401`, `::test_expired_session_is_401` | integration | T3 |
 | R7, R8 | same file, `::test_logout_clears_cookie`, `::test_old_cookie_is_401_after_logout` | integration | T3 |
-| R9 | `backend/tests/auth/test_provider_switch.py` (`sso`: login redirects to the SSO URL, mock endpoints 404, `/auth/me` unchanged) | integration | T4 |
+| R9 | `backend/tests/auth/test_provider_switch.py` (`sso`: login redirects to the SSO URL, mock endpoints 404 even for invalid input, `/auth/me` unchanged, `::test_production_refuses_the_mock_provider`), `backend/tests/shared/test_config.py::test_sso_needs_a_login_url` | integration | T4 |
 | R10, R11, R12 | `backend/tests/instructor/test_role_guard.py` (visitor 401, student 403, instructor 200, admin 403) | integration | T5 |
 | R12 | same file, `::test_instructor_is_denied_on_admin_router` (a router built inside the test, because S1 has no admin endpoint) | integration | T5 |
 | R13 | `frontend/src/features/auth/MockLoginPage.test.tsx` (lists accounts, signs in, goes to `redirect_to`, rejects an outside URL) | component | T6 |
