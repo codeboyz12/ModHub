@@ -148,12 +148,14 @@ Expired rows are ignored when read and deleted at the user's next sign-in. No cl
 
 A course without any row is open to every programme (SCRUM-19 R14, ADR 0005). Signed-in students with a known programme see only the courses open to it in search (SCRUM-21 R14); everyone else sees every course.
 
-### wishlists — SCRUM-25 (Sprint 1), proposed (SCRUM-25 Q1–Q4)
+### wishlists — SCRUM-25 (Sprint 1), decided
 | Column | Type | Rules |
 |---|---|---|
-| `student_id` | uuid | PK part, FK `users`, on delete cascade |
-| `course_id` | bigint | PK part, FK `courses`, on delete restrict. Index on its own |
-| `created_at` | timestamptz | |
+| `student_id` | uuid | PK part, FK `users`, on delete cascade. The primary key starts with it, so it also serves a student's wishlist (SCRUM-25 Q2). **Server-internal: never in a response or a log** |
+| `course_id` | bigint | PK part, FK `courses`, on delete restrict (SCRUM-25 Q1). Index on its own, for the count per course (SCRUM-35) |
+| `created_at` | timestamptz | default `now()` |
+
+The database does not check that `student_id` belongs to a student; the endpoint of SCRUM-26 checks the role.
 
 ### reviews — SCRUM-30 (Sprint 1), proposed (SCRUM-30 Q1–Q4, Q6)
 | Column | Type | Rules |
