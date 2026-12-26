@@ -9,8 +9,8 @@ Read it before you open a pull request.
 
 ## Status
 
-Sprint 1 in progress. The backend (FastAPI), the frontend (React), CI and the
-local Docker stack are in place. The staging deploy is SCRUM-14 T12.
+Sprint 1 in progress. The backend (FastAPI), the frontend (React), CI, the
+local Docker stack and the staging deploy (Render) are in place.
 
 ## Prerequisites
 
@@ -64,6 +64,39 @@ export DATABASE_URL=postgresql+psycopg://modhub:modhub@127.0.0.1:55432/modhub
 Write `127.0.0.1`, not `localhost`: on Windows, `localhost` adds about 2 seconds to each connection.
 
 `npm run dev:mock` runs the frontend against Mock Service Worker, without the backend.
+
+## Staging
+
+Every push to `main` deploys to staging on Render once every CI job has passed
+(job `deploy-staging`, ADR 0004). The URL is in the job summary and on the
+GitHub `staging` environment. Staging is public, uses mock login and holds seed
+data only: never put real student data there.
+
+- The free services sleep after 15 idle minutes. The first request then takes
+  about a minute.
+- The job fails if staging does not serve the new commit within 20 minutes.
+  Check the deploy logs of both services on Render.
+
+One-time setup, done by a person (the CI job cannot do it):
+
+1. Neon (Free): project `modhub-staging`, region AWS Singapore
+   (`aws-ap-southeast-1`), Postgres 17, database `modhub`. Copy the direct
+   (not pooled) connection string.
+2. Render web service `modhub-api-staging`: Docker runtime, this repository,
+   branch `main`, region Singapore, instance Free, Dockerfile path
+   `backend/Dockerfile`, Docker build context `.`, health check path
+   `/api/health`, auto-deploy off. Environment:
+   - `DATABASE_URL`: the Neon string with `postgresql://` changed to
+     `postgresql+psycopg://`. Keep its `sslmode=require` part.
+   - `APP_ENV=staging`, `LOG_LEVEL=INFO`, `PORT=8000`
+3. Render web service `modhub-staging`: same settings, Dockerfile path
+   `proxy/Dockerfile`, health check path `/`. Environment:
+   - `API_UPSTREAM=https://modhub-api-staging.onrender.com` (the api's URL)
+   - `PORT=8080`
+4. Copy the deploy hook of each service (Settings → Deploy Hook).
+5. GitHub → Settings → Environments → `staging`: allow the `main` branch only,
+   then add the secrets `RENDER_DEPLOY_HOOK_API` and `RENDER_DEPLOY_HOOK_PROXY`
+   and the variable `STAGING_URL` (`https://modhub-staging.onrender.com`).
 
 ## Daily commands
 
@@ -124,9 +157,9 @@ No design while a blocking question is open. No code before Gate 2.
 
 ## Decisions still open
 
-Tracked in `docs/adr/` once answered (the proxy is Caddy, ADR 0003). The short list:
+Tracked in `docs/adr/` once answered (the proxy is Caddy, ADR 0003; staging is
+Render with Neon, ADR 0004). The short list:
 
-- Staging environment (SCRUM-14 asks for one, the architecture has a single VM).
 - Scheduler concurrency with multiple API workers.
 - KMUTT SSO protocol (OIDC, SAML or CAS).
 - Backup strategy for promo images on the Docker volume.

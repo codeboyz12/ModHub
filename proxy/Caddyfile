@@ -1,11 +1,17 @@
 # Edge proxy (SCRUM-14 T11, ADR 0003). Plain HTTP on port 8080 on a laptop and in CI.
 # A site address without a domain gets no automatic HTTPS.
 
-# Caddy's own logs (errors, such as the API being down) follow SCRUM-14 design §6:
-# no query string (`q` may contain a person's name) and no headers.
-# There is no access log: the API writes the request log. A new `log` directive in
-# the site needs the same filter.
+# Global options.
 {
+	# No admin endpoint: nothing changes the config while the container runs, and on Render
+	# the open admin port (127.0.0.1:2019) received the platform's health check instead of
+	# :8080, which failed with 403 "host not allowed" (ADR 0004).
+	admin off
+
+	# Caddy's own logs (errors, such as the API being down) follow SCRUM-14 design §6:
+	# no query string (`q` may contain a person's name) and no headers.
+	# There is no access log: the API writes the request log. A new `log` directive in
+	# the site needs the same filter.
 	log default {
 		format filter {
 			wrap json
@@ -20,9 +26,17 @@
 :8080 {
 	encode zstd gzip
 
+	# The commit this proxy image was built from. Render sets RENDER_GIT_COMMIT; the staging
+	# deploy job checks it (ADR 0004). Locally it is "dev".
+	header X-App-Version {$RENDER_GIT_COMMIT:dev}
+
 	# The API mounts every route under /api, so the path is passed on unchanged.
+	# On staging API_UPSTREAM is the api's public https URL, and Render routes by Host, so the
+	# Host header must name the upstream, not this site (ADR 0004).
 	handle /api/* {
-		reverse_proxy {$API_UPSTREAM:api:8000}
+		reverse_proxy {$API_UPSTREAM:api:8000} {
+			header_up Host {upstream_hostport}
+		}
 	}
 
 	# The React build. A path that is not a file is a route of the app: serve index.html.
