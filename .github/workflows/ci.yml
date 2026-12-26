@@ -203,3 +203,58 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  # SCRUM-14 R13, R14 (ADR 0004): deploy this commit to staging on Render, only on a push to
+  # main and only after every other job passed. If a job fails, this one is skipped, and the
+  # run page names the failed job. The hooks and the URL live in the GitHub `staging`
+  # environment, never in this file.
+  deploy-staging:
+    needs: [backend-lint, backend-test, frontend-lint, frontend-test, contract, acceptance, stack-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    # One deploy at a time. A newer push waits for the older deploy instead of cancelling it.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      # `ref` makes Render build exactly this commit (and turns off Render's own auto-deploy).
+      - name: Start the Render deploys of this commit
+        env:
+          API_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+          PROXY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_PROXY }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          for name in API_HOOK PROXY_HOOK STAGING_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty: set up the GitHub staging environment (README, Staging)"
+              exit 1
+            fi
+          done
+          curl -fsS --max-time 30 -X POST -o /dev/null "$API_HOOK&ref=$GITHUB_SHA"
+          curl -fsS --max-time 30 -X POST -o /dev/null "$PROXY_HOOK&ref=$GITHUB_SHA"
+      # Free services sleep and build slowly, so the wait is long but bounded. The api reports
+      # its commit in /api/health; the proxy reports its commit in the X-App-Version header.
+      - name: Staging serves this commit
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while :; do
+            api=$(curl -fsS --max-time 60 "$STAGING_URL/api/health" | jq -r .version) || api=none
+            proxy=$(curl -fsS --max-time 60 -o /dev/null -D - "$STAGING_URL/" |
+              tr -d '\r' | awk 'tolower($1) == "x-app-version:" {print $2}') || proxy=none
+            echo "api version: $api, proxy version: $proxy"
+            if [ "$api" = "$GITHUB_SHA" ] && [ "$proxy" = "$GITHUB_SHA" ]; then
+              break
+            fi
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "::error::staging did not serve $GITHUB_SHA within 20 minutes"
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Staging: $STAGING_URL serves commit \`$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"

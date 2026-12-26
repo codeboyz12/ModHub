@@ -2,6 +2,8 @@ import { HttpResponse, http } from 'msw'
 import type { components } from '../shared/api/index.ts'
 
 type CourseCard = components['schemas']['CourseCard']
+type DepartmentList = components['schemas']['DepartmentList']
+type Section = components['schemas']['Section']
 type SearchResponse = components['schemas']['SearchResponse']
 
 // Invented courses and instructors.
@@ -91,12 +93,39 @@ function matches(course: CourseCard, q: string) {
     .every((word) => text.includes(word))
 }
 
+// Day and time must hold for the same section: one of the days, and inside one of the time ranges.
+function sectionMatches(section: Section, days: string[], times: string[]) {
+  const inside = (range: string) => {
+    const [from, to] = range.split('-')
+    return section.start_time >= from && section.end_time <= to
+  }
+  return (
+    (days.length === 0 || days.includes(String(section.day_of_week))) &&
+    (times.length === 0 || times.some(inside))
+  )
+}
+
 export const searchHandlers = [
+  http.get('*/api/courses/departments', () =>
+    HttpResponse.json<DepartmentList>({
+      items: [...new Set(courses.map((course) => course.department))].sort(),
+    }),
+  ),
   http.get('*/api/courses/search', ({ request }) => {
     const query = new URL(request.url).searchParams
     const limit = Number(query.get('limit') ?? 20)
     const offset = Number(query.get('offset') ?? 0)
-    const found = courses.filter((course) => matches(course, query.get('q') ?? ''))
+    const depts = query.getAll('dept')
+    const found = courses
+      .filter((course) => matches(course, query.get('q') ?? ''))
+      .filter((course) => depts.length === 0 || depts.includes(course.department))
+      .map((course) => ({
+        ...course,
+        sections: course.sections.filter((section) =>
+          sectionMatches(section, query.getAll('day'), query.getAll('time')),
+        ),
+      }))
+      .filter((course) => course.sections.length > 0)
     return HttpResponse.json<SearchResponse>({
       items: found.slice(offset, offset + limit),
       total: found.length,

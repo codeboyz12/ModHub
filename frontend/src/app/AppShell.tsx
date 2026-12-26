@@ -1,7 +1,7 @@
-import { Link, Outlet } from '@tanstack/react-router'
+import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import modhubAntUrl from '../assets/modhub-ant.svg'
-import { useCurrentUser } from '../features/auth/index.ts'
+import { LogoutButton, useCurrentUser } from '../features/auth/index.ts'
 import styles from './AppShell.module.css'
 import { getMenuItems } from './menu.ts'
 
@@ -10,6 +10,7 @@ export interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
+  const navigate = useNavigate()
   const { data: user, isPending } = useCurrentUser()
   const menuItems = getMenuItems(isPending ? null : user?.role)
 
@@ -55,14 +56,17 @@ export function AppShell({ children }: AppShellProps) {
           <div className={styles.account}>
             {!isPending &&
               (user ? (
-                <span className={styles.userChip}>
-                  <span className={styles.avatar} aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z" />
-                    </svg>
+                <div className={styles.signedIn}>
+                  <span className={styles.userChip}>
+                    <span className={styles.avatar} aria-hidden="true">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z" />
+                      </svg>
+                    </span>
+                    <span className={styles.userName}>{user.name}</span>
                   </span>
-                  <span>{user.name}</span>
-                </span>
+                  <LogoutButton onLoggedOut={() => void navigate({ to: '/search' })} />
+                </div>
               ) : (
                 <a href="/api/auth/login" className={styles.loginLink}>
                   เข้าสู่ระบบ

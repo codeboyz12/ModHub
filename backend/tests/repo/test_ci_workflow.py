@@ -1,5 +1,6 @@
 """The CI workflow runs lint, unit and contract jobs on main and on pull requests (SCRUM-14 R12),
-and starts the Docker stack on a clean checkout (`stack-smoke`, R3 and R4)."""
+starts the Docker stack on a clean checkout (`stack-smoke`, R3 and R4), and deploys to staging
+only after every job passed on main (`deploy-staging`, R13 and R14)."""
 
 from pathlib import Path
 from typing import Any
@@ -59,6 +60,42 @@ def test_has_lint_unit_and_contract_jobs() -> None:
         run_lines = "\n".join(step.get("run", "") for step in job["steps"])
         for command in commands:
             assert command in run_lines, f"{name} does not run `{command}`"
+
+
+def test_deploy_needs_every_other_job() -> None:
+    """R14: a failed job (or one left out of `needs`) must stop the staging deploy."""
+    jobs = load_workflow()["jobs"]
+    deploy = jobs["deploy-staging"]
+
+    assert set(deploy["needs"]) == set(jobs) - {"deploy-staging"}
+    # `always()` or `failure()` in the condition would run the deploy after a failed job.
+    assert "always()" not in deploy["if"] and "failure()" not in deploy["if"]
+    assert not deploy.get("continue-on-error", False)
+
+
+def test_deploy_only_on_push_to_main() -> None:
+    """R13: pull requests never deploy; a push to main does."""
+    deploy = load_workflow()["jobs"]["deploy-staging"]
+
+    assert deploy["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    assert deploy["environment"]["name"] == "staging"
+
+
+def test_deploy_keeps_secrets_out_of_the_workflow_and_checks_the_commit() -> None:
+    """R13: the hooks come from the `staging` environment, and the smoke step waits until
+    staging serves this commit."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    run_lines = "\n".join(
+        step.get("run", "") for step in load_workflow()["jobs"]["deploy-staging"]["steps"]
+    )
+
+    assert "api.render.com/deploy/" not in text
+    assert "secrets.RENDER_DEPLOY_HOOK_API" in text
+    assert "secrets.RENDER_DEPLOY_HOOK_PROXY" in text
+    assert "ref=$GITHUB_SHA" in run_lines
+    assert "/api/health" in run_lines and ".version" in run_lines
+    assert '"$api" = "$GITHUB_SHA"' in run_lines
+    assert "GITHUB_STEP_SUMMARY" in run_lines
 
 
 def test_stack_smoke_starts_the_clock_once_the_database_is_ready() -> None:

@@ -179,4 +179,12 @@ export const authHandlers = [
 
     return HttpResponse.json(user)
   }),
+
+  http.post('*/api/auth/logout', () => {
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.removeItem(MOCK_ROLE_STORAGE_KEY)
+      window.sessionStorage.removeItem(MOCK_ACCOUNT_STORAGE_KEY)
+    }
+    return new Response(null, { status: 204 })
+  }),
 ]

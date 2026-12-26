@@ -101,6 +101,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 ### 3.7 Deployment
 - One VM running Docker Compose with three containers: proxy, api, db.
 - CI/CD: GitHub Actions builds, tests and deploys to the VM over SSH.
+- Staging (ADR 0004): the same api and proxy images as two free Render web services, with the database on Neon. After every CI job passes on `main`, the job `deploy-staging` triggers both deploys and waits until staging serves the new commit.
 
 ## 4. Key flows
 
@@ -151,7 +152,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 
 Do not decide these in code. Ask, then record the answer in `docs/adr/`.
 
-1. **Staging:** SCRUM-14 asks for deploy to staging, but the architecture has one VM.
+1. **Staging:** answered: Render web services with a Neon database (ADR 0004).
 2. **Scheduler:** how daily jobs avoid running more than once when the API runs several workers.
 3. **Embedding load:** where embedding generation runs so it never slows user requests.
 4. **Promo image backup:** `pg_dump` covers only the database, not the images volume.
