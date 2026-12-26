@@ -4,10 +4,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import time
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.auth import User
 from app.courses import Course, Section
+
+# The fields a keyword is looked for in, apart from the instructor name (SCRUM-21 Q2).
+_TEXT_FIELDS = (Course.code, Course.name_th, Course.name_en)
 
 
 @dataclass(frozen=True)
@@ -34,22 +38,56 @@ def _section_matches(
     return and_(*conditions) if conditions else None
 
 
+def _word_matches(word: str, section_matches: ColumnElement[bool] | None) -> ColumnElement[bool]:
+    """The course's code, Thai or English name, or the instructor of one of its sections contains
+    `word`, in any case. With `day` or `time`, that section must also match them, so the card
+    lists a section of the instructor searched for. `%`, `_` and `\\` in `word` are ordinary
+    characters (autoescape)."""
+    taught_by = (
+        select(Section.section_id)
+        .join(User, User.user_id == Section.instructor_id)
+        .where(Section.course_id == Course.course_id, User.name.icontains(word, autoescape=True))
+    )
+    if section_matches is not None:
+        taught_by = taught_by.where(section_matches)
+    return or_(
+        *(field.icontains(word, autoescape=True) for field in _TEXT_FIELDS), taught_by.exists()
+    )
+
+
+def _rank(keyword: str) -> ColumnElement[int]:
+    """Smaller comes first (Q7): 0 the exact code, 1 code or a name starts with the whole
+    keyword, 2 code or a name contains it, 3 every other match."""
+    return case(
+        (func.lower(Course.code) == func.lower(keyword), 0),
+        (or_(*(field.istartswith(keyword, autoescape=True) for field in _TEXT_FIELDS)), 1),
+        (or_(*(field.icontains(keyword, autoescape=True) for field in _TEXT_FIELDS)), 2),
+        else_=3,
+    )
+
+
 def find_courses(
     session: Session,
     *,
+    keyword: str | None,
     departments: Sequence[str],
     days: Sequence[int],
     windows: Sequence[tuple[time, time]],
     limit: int,
     offset: int,
 ) -> CoursePage:
-    """Courses in one of `departments` with a section that matches `days` and `windows`.
+    """Courses that match `keyword`, are in one of `departments`, and have a section that
+    matches `days` and `windows`.
 
-    An empty sequence means that filter is not used. Courses come in `code` order, which is
-    unique, so paging never skips or repeats a course; keyword ranking goes in front of it.
+    `keyword` is already normalised, with single spaces; every word of it must match some field.
+    None, or an empty sequence, means that filter is not used. With a keyword, courses come in
+    rank order, then `code` order; without one, in `code` order. `code` is unique, so paging
+    never skips or repeats a course.
     """
     section_matches = _section_matches(days, windows)
     query = select(Course)
+    if keyword:
+        query = query.where(*(_word_matches(word, section_matches) for word in keyword.split(" ")))
     if departments:
         query = query.where(Course.department.in_(departments))
     if section_matches is not None:
@@ -61,7 +99,8 @@ def find_courses(
         )
 
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    courses = list(session.scalars(query.order_by(Course.code).limit(limit).offset(offset)))
+    order = (_rank(keyword), Course.code) if keyword else (Course.code,)
+    courses = list(session.scalars(query.order_by(*order).limit(limit).offset(offset)))
 
     sections: dict[int, list[Section]] = {course.course_id: [] for course in courses}
     if courses:
