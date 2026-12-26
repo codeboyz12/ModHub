@@ -60,3 +60,22 @@
   color: var(--color-error, #bc3037);
   white-space: nowrap;
 }
+
+/* On tablet widths, keep the sign-out label screen-reader-only so the 4-item instructor menu does not squeeze the user's name (SCRUM-14 R17). */
+@media (min-width: 768px) and (max-width: 899px) {
+  .button {
+    padding: 4px 6px;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}

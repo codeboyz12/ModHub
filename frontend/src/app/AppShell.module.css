@@ -297,3 +297,16 @@
     padding: 24px;
   }
 }
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .headerInner {
+    padding: 0 16px;
+    gap: 16px;
+  }
+
+  .navLink {
+    gap: 6px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+}
