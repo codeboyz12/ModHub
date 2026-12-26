@@ -10,6 +10,8 @@ export type SearchResultsProps = {
   isFetching: boolean
   isError: boolean
   error: unknown
+  /** The user searched for something or chose a filter. */
+  hasConditions: boolean
   onRetry: () => void
   onPageChange: (offset: number) => void
 }
@@ -22,6 +24,7 @@ export function SearchResults({
   isFetching,
   isError,
   error,
+  hasConditions,
   onRetry,
   onPageChange,
 }: SearchResultsProps) {
@@ -44,8 +47,9 @@ export function SearchResults({
   }
 
   if (!data && isError) {
+    // Without a search or a filter there is nothing for the user to correct.
     const isValidationError =
-      error instanceof ApiError && error.problem.code === 'validation_error'
+      hasConditions && error instanceof ApiError && error.problem.code === 'validation_error'
 
     return (
       <div className={styles.stateCard} role="alert">
@@ -54,12 +58,15 @@ export function SearchResults({
         </h3>
         <p className={styles.stateText}>
           {isValidationError
-            ? 'กรุณาตรวจสอบคำค้นหาหรือตัวกรองแล้วลองใหม่อีกครั้ง'
+            ? 'กรุณาตรวจสอบคำค้นหาหรือตัวกรอง'
             : 'เกิดข้อผิดพลาดระหว่างค้นหา กรุณาลองใหม่อีกครั้ง'}
         </p>
-        <button type="button" className={styles.primaryButton} onClick={onRetry}>
-          ลองใหม่อีกครั้ง
-        </button>
+        {/* The same search would be refused again. */}
+        {!isValidationError && (
+          <button type="button" className={styles.primaryButton} onClick={onRetry}>
+            ลองใหม่อีกครั้ง
+          </button>
+        )}
       </div>
     )
   }
