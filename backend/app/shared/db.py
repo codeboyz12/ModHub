@@ -19,6 +19,8 @@ def get_engine() -> Engine:
     return create_engine(
         get_settings().database_url,
         pool_pre_ping=True,
+        # Errors reach the log, and a parameter may be an external_id: leave the values out.
+        hide_parameters=True,
         # Fail fast when the database is unreachable, so /health answers 503 quickly.
         connect_args={"connect_timeout": 3},
     )

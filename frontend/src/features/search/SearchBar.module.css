@@ -7,56 +7,55 @@
   display: flex;
   flex: 1;
   min-width: 0;
-  border: 1px solid #ff641d;
-  border-radius: 90px;
-  background: #ffffff;
+  border: 1px solid var(--color-orange);
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
 }
 
 .field:focus-within {
-  outline: 2px solid #051540;
+  outline: 2px solid var(--color-navy);
   outline-offset: 2px;
 }
 
 .input {
   flex: 1;
   min-width: 0;
-  height: 44px;
+  height: 42px;
   padding: 0 0 0 16px;
   border: 0;
   outline: 0;
   background: transparent;
-  color: #171717;
+  color: var(--color-ink);
   /* 16px stops iOS from zooming in when the field gets focus. */
   font: inherit;
   font-size: 16px;
 }
 
 .input::placeholder {
-  color: #6b6b6b;
+  color: var(--color-muted);
 }
 
 .submit {
   display: grid;
   place-items: center;
   width: 44px;
-  height: 44px;
+  height: 42px;
   padding: 0;
   border: 0;
-  border-radius: 90px;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: #6b6b6b;
+  color: var(--color-muted);
   cursor: pointer;
 }
 
-/* Darker than the brand orange #ff641d, which is too light for small text on white. */
 .clear {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid #ff641d;
-  border-radius: 90px;
-  background: #ffffff;
-  color: #cc4a10;
+  border: 1px solid var(--color-orange);
+  border-radius: var(--radius-pill);
+  background: var(--color-white);
+  color: var(--color-muted);
   font: inherit;
-  font-size: 15px;
+  font-size: 13px;
   cursor: pointer;
 }

@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 
 from app.courses import repository
-from app.courses.schemas import CourseDetail, Section
+from app.courses.schemas import CourseDetail, SectionOut
 from app.shared.errors import NotFoundError
 
 
@@ -18,7 +18,7 @@ def get_course_detail(session: Session, course_id: int) -> CourseDetail:
     if course is None:
         raise CourseNotFoundError("No course has this course_id.")
     sections = [
-        Section(
+        SectionOut(
             section_id=section.section_id,
             section_no=section.section_no,
             instructor_name=instructor_name,

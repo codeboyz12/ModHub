@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.auth import User
-from app.courses import CourseCard, Section
+from app.courses import CourseCard, SectionOut
 from app.courses.models import Course
 from app.courses.models import Section as SectionRow
 
@@ -175,7 +175,7 @@ def test_course_card_matches_the_contract(contract, contract_schema) -> None:
         average_rating=None,
         review_count=0,
         sections=[
-            Section(
+            SectionOut(
                 section_id=1,
                 section_no="1",
                 instructor_name=None,

@@ -26,6 +26,8 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 | `app/search/params.py` | `SearchParams`, built from the shared types of SCRUM-14/T6 | T1 |
 | `docs/architecture.md` | §3.4 and §4: keyword search without PyThaiNLP in Sprint 1 (see §9) | T3 |
 | `app/search/repository.py` | Filter by `dept`, `day`, `time`, with total and paging (T2). Keyword match and ranking (T3) | T2, T3 |
+| `app/search/service.py` | `search_courses`: passes `SearchParams` to the filter query and returns one page with the total (T2). `q` reaches it in T3 | T2, T3 |
+| `app/courses/__init__.py` | Exports `Course` and `Section`, so search reads them through the feature's public module | T2 |
 | `app/search/service.py`, `api.py`, `__init__.py` | The endpoint, the 501 of `mode=semantic`, cards from the `app.courses` schemas | T4 |
 | `app/main.py` | Mount the search router before the courses router (SCRUM-19 design §3) | T4 |
 | `app/courses/` | `GET /courses/departments`, registered before `/courses/{course_id}` | T5 |
@@ -38,7 +40,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 |---|---|---|
 | `src/app/router.tsx` | `/search` shows the page and checks its URL parameters | T7 |
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
-| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, several choices each, as chips like the Figma file | T8 |
+| `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, several choices each, as chips on their own screen like the Figma file. "บันทึก" applies the choices, the back arrow and the browser back button drop them. `filters=1` in the page URL opens the screen | T8 |
 | `src/features/search/SearchFilters.tsx`, `searchParams.ts`, `timeRanges.ts` | Adjustable time ranges, joining of ranges, any valid range in the URL | T13 |
 | `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
@@ -70,7 +72,7 @@ Matching rules:
 - `%`, `_` and `\` in `q` are ordinary characters, not wildcards.
 - Ranking looks at the whole `q`: exact code; code or name starts with it; code or name contains it; every other match. Ties are ordered by `code`, so paging is stable.
 
-The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59.
+The time filter offers the three ranges of the Figma file: Morning sends `08:30-12:30`, Afternoon `12:30-16:30`, Evening `16:30-23:59`. The contract needs an end time, so "16:30 onward" ends at 23:59. The labels are in Thai (เช้า, บ่าย, เย็น and full day names), like the course card, although the Figma filter is in English.
 
 The presets are a shortcut for a range the student can change (Q8, R16, R17). All of this happens in the frontend, before the request:
 - Ranges that touch or overlap are joined. Morning + Afternoon sends `time=08:30-16:30`; Morning + Evening stays two ranges.
@@ -118,7 +120,7 @@ Invalid parameters are checked before `mode=semantic`, so a bad request gets 400
 | R1 | `backend/tests/search/test_search_api.py::test_accepts_every_parameter`, `::test_no_parameters_lists_every_course` | integration | T4 |
 | R2 | `backend/tests/search/test_keyword.py` (code, Thai name, English name in any case, instructor, wildcard characters, ranking) | integration | T3 |
 | R3 | `backend/tests/search/test_filters.py` (each filter, several values of one filter, two filters together, day and time on one section, stable paging, total) | integration | T2 |
-| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL, two values of one filter both reach it) | component | T8 |
+| R3 | `frontend/src/features/search/SearchFilters.test.tsx` (each choice changes the URL on save, two values of one filter both reach it) | component | T8 |
 | R16 | `frontend/src/features/search/timeRanges.test.ts` (touching and overlapping ranges join, separate ranges stay, removing a preset) | unit | T13 |
 | R16, R17 | `SearchFilters.test.tsx` (Morning + Afternoon sends one range, a changed start reaches the URL and the request) | component | T13 |
 | R3 | `backend/tests/courses/test_departments.py` (only departments with a course, sorted) | integration | T5 |

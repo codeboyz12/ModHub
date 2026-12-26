@@ -23,7 +23,7 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 |---|---|---|
 | `app/courses/models.py`, `migrations/versions/` | `Course`, `Section`, `CourseProgramme` and their revision | T1 |
 | `docs/adr/0005-course-visibility.md`, `docs/architecture.md` §7 | Record the answer of Q9 | T1 |
-| `app/courses/schemas.py` | `Section`, `CourseCard`, `CourseDetail` as in the contract. Search imports the card through `app.courses` | T2 |
+| `app/courses/schemas.py` | `SectionOut` (the contract's `Section`, renamed so it does not clash with the `Section` table), `CourseCard`, `CourseDetail` as in the contract. Search imports the card through `app.courses` | T2 |
 | `app/courses/api.py`, `service.py`, `repository.py` | `GET /courses/{course_id}` | T2 |
 | `app/shared/thai_text.py` | `normalize(text)`, in this order: remove zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF), Unicode NFC, `ํา` to `ำ` (also `ํ` + tone mark + `า` to tone mark + `ำ`, so `น ํ ้ า` becomes `น้ำ`), single spaces with no space at either end. Zero-width characters go first, so one between `ํ` and `า` cannot stop the join. Normalising twice gives the same text. Import uses it now, search in SCRUM-21/T3 | T3 |
 | `app/sync/csv_source.py` | Read and check a CSV file, return rows or the first error | T3 |

@@ -1,21 +1,57 @@
 .page {
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 16px;
-  color: #171717;
+  /* The app shell (SCRUM-14/T9) adds the 16px side margin of the design. */
+  padding: 24px 0;
+  color: var(--color-ink);
   font-family: Inter, 'Noto Sans Thai', system-ui, sans-serif;
   font-size: 15px;
   line-height: 24px;
 }
 
+/* The design has no visible title; screen readers still need one. */
 .title {
-  margin: 0 0 16px;
-  font-size: 24px;
-  line-height: 32px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .subtitle {
-  margin: 24px 0 8px;
+  margin: 16px 0 8px;
   font-size: 18px;
   line-height: 28px;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.controls > form {
+  flex: 1;
+  min-width: 0;
+}
+
+.filterToggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-orange);
+  color: var(--color-white);
+  cursor: pointer;
+}
+
+.filterToggle:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
 }

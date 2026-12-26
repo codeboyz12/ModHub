@@ -14,8 +14,11 @@ SectionTime = Annotated[
 ]
 
 
-class Section(BaseModel):
-    """Schema `Section`. The instructor is named, never identified by a user id."""
+class SectionOut(BaseModel):
+    """Schema `Section`. Named `SectionOut` so it does not clash with the `Section` table.
+
+    The instructor is named, never identified by a user id.
+    """
 
     section_id: int
     section_no: str
@@ -36,7 +39,7 @@ class CourseCard(BaseModel):
     credits: int
     average_rating: float | None
     review_count: int
-    sections: list[Section]
+    sections: list[SectionOut]
 
 
 class CourseDetail(CourseCard):
