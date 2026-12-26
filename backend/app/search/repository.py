@@ -38,16 +38,21 @@ def _section_matches(
     return and_(*conditions) if conditions else None
 
 
-def _word_matches(word: str) -> ColumnElement[bool]:
-    """The course's code, Thai or English name, or an instructor of one of its sections contains
-    `word`, in any case. `%`, `_` and `\\` in `word` are ordinary characters (autoescape)."""
+def _word_matches(word: str, section_matches: ColumnElement[bool] | None) -> ColumnElement[bool]:
+    """The course's code, Thai or English name, or the instructor of one of its sections contains
+    `word`, in any case. With `day` or `time`, that section must also match them, so the card
+    lists a section of the instructor searched for. `%`, `_` and `\\` in `word` are ordinary
+    characters (autoescape)."""
     taught_by = (
         select(Section.section_id)
         .join(User, User.user_id == Section.instructor_id)
         .where(Section.course_id == Course.course_id, User.name.icontains(word, autoescape=True))
-        .exists()
     )
-    return or_(*(field.icontains(word, autoescape=True) for field in _TEXT_FIELDS), taught_by)
+    if section_matches is not None:
+        taught_by = taught_by.where(section_matches)
+    return or_(
+        *(field.icontains(word, autoescape=True) for field in _TEXT_FIELDS), taught_by.exists()
+    )
 
 
 def _rank(keyword: str) -> ColumnElement[int]:
@@ -82,7 +87,7 @@ def find_courses(
     section_matches = _section_matches(days, windows)
     query = select(Course)
     if keyword:
-        query = query.where(*(_word_matches(word) for word in keyword.split(" ")))
+        query = query.where(*(_word_matches(word, section_matches) for word in keyword.split(" ")))
     if departments:
         query = query.where(Course.department.in_(departments))
     if section_matches is not None:

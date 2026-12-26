@@ -6,10 +6,12 @@ whole `q`: exact code, then a code or name that starts with it, then one that co
 every other match; ties go in `code` order. Every name here is invented.
 """
 
+from datetime import time
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.courses import Section
 from app.search.params import SearchParams
 from app.search.service import CoursePage, search_courses
 
@@ -207,6 +209,32 @@ def test_keyword_and_filters_together(db_session, add_course) -> None:
     # The card still lists only the sections that match the filters.
     [(_, sections)] = page.items
     assert [(s.day_of_week, f"{s.start_time:%H:%M}") for s in sections] == [(MON, "09:00")]
+
+
+def test_instructor_must_teach_a_section_that_matches_the_filters(
+    db_session, add_course, add_instructor
+) -> None:
+    # PO decision 2026-12-26 (#52): the card must list a section of the instructor searched for.
+    somchai = add_instructor("สมชาย ใจดี")
+    other = add_instructor("วิภา ทดสอบ")
+    add_course("MTH410", sections=[(MON, "09:00", "12:00")], instructor=somchai)
+    shared = add_course("MTH411", sections=[(WED, "09:00", "12:00")], instructor=somchai)
+    # Another instructor teaches the Monday section of MTH411.
+    db_session.add(
+        Section(
+            course_id=shared.course_id,
+            section_no="2",
+            day_of_week=MON,
+            start_time=time(9),
+            end_time=time(12),
+            instructor_id=other.user_id,
+        )
+    )
+    db_session.flush()
+
+    assert codes(search(db_session, q="สมชาย", day=[MON])) == ["MTH410"]
+    # Without a day or time filter, any section counts.
+    assert codes(search(db_session, q="สมชาย")) == ["MTH410", "MTH411"]
 
 
 def test_total_counts_every_match_with_a_keyword(db_session, add_course) -> None:
