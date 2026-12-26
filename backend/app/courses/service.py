@@ -1,9 +1,9 @@
-"""Business logic of courses: the course detail of GET /courses/{course_id}."""
+"""Business logic of courses: the course detail and the department list."""
 
 from sqlalchemy.orm import Session
 
 from app.courses import repository
-from app.courses.schemas import CourseDetail, SectionOut
+from app.courses.schemas import CourseDetail, DepartmentList, SectionOut
 from app.shared.errors import NotFoundError
 
 
@@ -42,3 +42,11 @@ def get_course_detail(session: Session, course_id: int) -> CourseDetail:
         sections=sections,
         detail=course.detail,
     )
+
+
+def list_departments(session: Session) -> DepartmentList:
+    """Every department with at least one course, so each filter choice gives results.
+
+    Not filtered by the student's programme: the pilot has one department (SCRUM-21 design §9).
+    """
+    return DepartmentList(items=repository.list_departments(session))
