@@ -8,11 +8,14 @@ import hashlib
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from urllib.parse import quote
 
 from sqlalchemy.orm import Session
 
 from app.auth import repository
 from app.auth.models import User
+from app.shared.config import get_settings
+from app.shared.errors import NotAuthenticatedError
 
 # Counted from sign-in and never renewed (SCRUM-16 Q2).
 SESSION_LIFETIME = timedelta(hours=8)
@@ -50,6 +53,41 @@ TEST_ACCOUNTS = [
 def seed_test_accounts(session: Session) -> int:
     """Add the missing test accounts and return how many were added. The caller commits."""
     return repository.insert_new_users(session, TEST_ACCOUNTS)
+
+
+class UnknownAccountError(NotAuthenticatedError):
+    """The account_id is not a test account. Its own code tells it from a missing session."""
+
+    code = "unknown_account"
+
+
+def get_login_url(redirect_to: str) -> str:
+    """Where the browser goes to sign in. `redirect_to` is a path on this site, checked before."""
+    settings = get_settings()
+    if settings.auth_provider == "sso":
+        # SCRUM-18 carries `redirect_to` through the SSO sign-in.
+        return settings.sso_login_url
+    return f"/login/mock?redirect_to={quote(redirect_to, safe='')}"
+
+
+def list_test_accounts(session: Session) -> list[User]:
+    """The test accounts that are seeded, in the order of TEST_ACCOUNTS. Never another user."""
+    order = [account["external_id"] for account in TEST_ACCOUNTS]
+    users = repository.find_users_by_external_ids(session, order)
+    return sorted(users, key=lambda user: order.index(user.external_id))
+
+
+def sign_in_test_account(session: Session, account_id: str) -> tuple[User, str]:
+    """Start a session for a test account and return the user and the cookie value.
+
+    Any other user in the database is refused like an unknown one. Never log `account_id`.
+    """
+    for user in list_test_accounts(session):
+        if user.external_id == account_id:
+            token = create_session(session, user.user_id)
+            session.commit()
+            return user, token
+    raise UnknownAccountError("This is not a test account.")
 
 
 def _hash_token(token: str) -> str:

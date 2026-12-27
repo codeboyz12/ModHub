@@ -11,17 +11,29 @@ API_PREFIX = "/api"
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
+    # Checked here and not in Settings, which app.migrate and app.seed read too.
+    if settings.app_env == "production" and settings.auth_provider == "mock":
+        raise RuntimeError(
+            "Refused to start: APP_ENV is production and AUTH_PROVIDER is mock, so anyone could "
+            "sign in as a test account. Set AUTH_PROVIDER=sso and SSO_LOGIN_URL."
+        )
+
     # The contract is docs/api/openapi.yaml (design-first), so FastAPI's generated docs are off.
     app = FastAPI(title="ModHub API", docs_url=None, redoc_url=None, openapi_url=None)
     install_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
+    # Left out under SSO, so every request there is a 404. A dependency could not do that:
+    # FastAPI reads the body first and answers 400 to broken JSON.
+    if settings.auth_provider == "mock":
+        app.include_router(auth.mock_router, prefix=API_PREFIX)
     # Include /courses/search (SCRUM-21/T4) above this line: otherwise "search" is read as a
     # course_id and answers 400 (SCRUM-19 design §3). /courses/departments is declared in the
     # courses router itself, before /courses/{course_id}.
     app.include_router(courses.router, prefix=API_PREFIX)
     # Added last, so it stays the outermost middleware and times and logs everything inside.
-    install_request_log(app, get_settings().log_level)
+    install_request_log(app, settings.log_level)
     return app
 
 
