@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.search import repository
 from app.search.params import SearchParams
 from app.search.repository import CoursePage
+from app.shared.thai_text import normalize
 
 __all__ = ["CoursePage", "search_courses"]
 
@@ -18,13 +19,18 @@ def _window(text: str) -> tuple[time, time]:
 
 
 def search_courses(session: Session, params: SearchParams) -> CoursePage:
-    """One page of the courses that match `dept`, `day` and `time` (R3), and their total.
+    """One page of the courses that match `q` (R2), `dept`, `day` and `time` (R3), and their total.
 
-    A filter matches when one of its values matches; every filter sent must match; `day` and
-    `time` must hold for the same section. `q` and `mode` are not used yet (T3, T4).
+    `q` is normalised like the imported course text, so the same Thai text matches however it was
+    typed; its words may match different fields (R4 adds the filters on top). A filter matches when
+    one of its values matches; every filter sent must match; `day` and `time` must hold for the same
+    section. `mode` is not used yet (T4).
     """
+    # A `q` of only zero-width characters normalises to "": no keyword, as if `q` were not sent.
+    keyword = normalize(params.q) if params.q else ""
     return repository.find_courses(
         session,
+        keyword=keyword or None,
         departments=params.dept,
         days=params.day,
         windows=[_window(text) for text in params.time],

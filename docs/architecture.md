@@ -77,7 +77,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 | Service | File | Role |
 |---|---|---|
 | Embedding model | `embedding.py` | Multilingual, Thai capable model running on CPU. Produces course text embeddings |
-| Thai text search | `thai_text.py` | PyThaiNLP tokenisation for keyword search with pg_trgm |
+| Thai text | `thai_text.py` | Normalises Thai text (zero-width characters, NFC, SARA AM, spaces) for the course import and keyword search. No PyThaiNLP in Sprint 1 (SCRUM-21 design §8) |
 | Review guard | `review_guard.py` | Profanity filter (Thai and English) and passed course check |
 | Scheduler | `scheduler.py` | Daily jobs: registrar sync and embedding generation |
 
@@ -108,7 +108,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 **Search (Sprint 1 keyword, Sprint 3 semantic)**
 1. The search feature calls `GET /api/courses/search` with keyword and filters.
 2. `search/service.py` validates the query and builds filters.
-3. `search/repository.py` runs keyword matching (pg_trgm with PyThaiNLP tokens) and, from Sprint 3, vector similarity (pgvector), then merges the results.
+3. `search/repository.py` runs keyword matching and, from Sprint 3, vector similarity (pgvector), then merges the results. In Sprint 1 keyword matching is a case-insensitive substring match on the code, the Thai and English names and the instructor name, after `thai_text.py` normalises the query. It needs no word splitting, so there is no PyThaiNLP (SCRUM-21 design §8). The trigram indexes speed it up.
 4. Results return as course cards. The frontend shows loading, empty and error states.
 
 **Login**
