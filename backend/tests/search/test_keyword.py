@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.courses import Section
 from app.search.params import SearchParams
-from app.search.service import CoursePage, search_courses
+from app.search.schemas import SearchResponse
+from app.search.service import search_courses
 
 MON, WED = 1, 3
 MORNING = "08:30-12:30"
@@ -21,12 +22,12 @@ MORNING = "08:30-12:30"
 ONE_SECTION = [(MON, "09:00", "12:00")]
 
 
-def search(db_session: Session, **query: Any) -> CoursePage:
+def search(db_session: Session, **query: Any) -> SearchResponse:
     return search_courses(db_session, SearchParams.model_validate(query))
 
 
-def codes(page: CoursePage) -> list[str]:
-    return [course.code for course, _ in page.items]
+def codes(page: SearchResponse) -> list[str]:
+    return [card.code for card in page.items]
 
 
 # Fields (R2)
@@ -207,8 +208,8 @@ def test_keyword_and_filters_together(db_session, add_course) -> None:
     assert codes(page) == ["MTH400"]
     assert page.total == 1
     # The card still lists only the sections that match the filters.
-    [(_, sections)] = page.items
-    assert [(s.day_of_week, f"{s.start_time:%H:%M}") for s in sections] == [(MON, "09:00")]
+    [card] = page.items
+    assert [(s.day_of_week, f"{s.start_time:%H:%M}") for s in card.sections] == [(MON, "09:00")]
 
 
 def test_instructor_must_teach_a_section_that_matches_the_filters(

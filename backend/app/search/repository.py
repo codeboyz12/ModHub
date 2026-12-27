@@ -14,11 +14,15 @@ from app.courses import Course, Section
 _TEXT_FIELDS = (Course.code, Course.name_th, Course.name_en)
 
 
+# A section with its instructor's name, None when it has no instructor.
+SectionRow = tuple[Section, str | None]
+
+
 @dataclass(frozen=True)
 class CoursePage:
     """One page of matching courses, in order, each with the sections that matched it."""
 
-    items: list[tuple[Course, list[Section]]]
+    items: list[tuple[Course, list[SectionRow]]]
     # Matching courses in all pages together.
     total: int
 
@@ -102,16 +106,21 @@ def find_courses(
     order = (_rank(keyword), Course.code) if keyword else (Course.code,)
     courses = list(session.scalars(query.order_by(*order).limit(limit).offset(offset)))
 
-    sections: dict[int, list[Section]] = {course.course_id: [] for course in courses}
+    # One query for the sections of the whole page, with their instructors' names.
+    sections: dict[int, list[SectionRow]] = {course.course_id: [] for course in courses}
     if courses:
-        section_query = select(Section).where(Section.course_id.in_(list(sections)))
+        section_query = (
+            select(Section, User.name)
+            .outerjoin(User, User.user_id == Section.instructor_id)
+            .where(Section.course_id.in_(list(sections)))
+        )
         if section_matches is not None:
             section_query = section_query.where(section_matches)
         section_query = section_query.order_by(
             Section.day_of_week, Section.start_time, Section.section_no, Section.section_id
         )
-        for section in session.scalars(section_query):
-            sections[section.course_id].append(section)
+        for section, instructor_name in session.execute(section_query):
+            sections[section.course_id].append((section, instructor_name))
 
     return CoursePage(
         items=[(course, sections[course.course_id]) for course in courses], total=total
