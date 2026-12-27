@@ -1,4 +1,7 @@
-"""The seed command and its test accounts (SCRUM-16 R2, R15; design §4)."""
+"""The seed command and its accounts (SCRUM-16 R2, R15; design §4).
+
+The demo courses are in tests/test_seed.py.
+"""
 
 import os
 import subprocess
@@ -9,10 +12,15 @@ from pathlib import Path
 from sqlalchemy import create_engine, func, pool, select, update
 from sqlalchemy.orm import Session
 
-from app.auth import User, seed_test_accounts
+from app.auth import User, seed_demo_people, seed_test_accounts
+from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-EXTERNAL_IDS = ("student1", "student2", "instructor1", "admin1")
+TEST_IDS = ("student1", "student2", "instructor1", "admin1")
+DEMO_IDS = (
+    *(f"instructor{n}" for n in range(2, 11)),
+    *(f"student{n}" for n in range(3, 11)),
+)
 
 
 def all_users(session: Session) -> list[tuple]:
@@ -55,6 +63,20 @@ def test_seed_twice_changes_nothing(db_session: Session) -> None:
     assert all_users(db_session) == before
 
 
+def test_demo_people_cannot_sign_in(db_session: Session, auth_client, assert_problem) -> None:
+    seed_test_accounts(db_session)
+    assert seed_demo_people(db_session) == len(DEMO_IDS)
+    assert set(db_session.scalars(select(User.external_id))) == {*TEST_IDS, *DEMO_IDS}
+
+    with auth_client(create_app()) as client:
+        listed = client.get("/api/auth/mock/accounts").json()["items"]
+        assert [account["account_id"] for account in listed] == list(TEST_IDS)
+        for external_id in DEMO_IDS:
+            response = client.post("/api/auth/mock/login", json={"account_id": external_id})
+            assert_problem(response, 401, "unknown_account")
+            assert "set-cookie" not in response.headers
+
+
 def test_refuses_production() -> None:
     # Nothing listens on port 1: a connection attempt would fail with a different message.
     result = subprocess.run(
@@ -76,7 +98,7 @@ def test_refuses_production() -> None:
     assert "Traceback" not in result.stderr
 
 
-def test_command_prints_only_the_count(
+def test_command_prints_only_the_counts(
     backend_module: Callable[..., subprocess.CompletedProcess[str]], empty_database_url: str
 ) -> None:
     backend_module(empty_database_url, "-m", "app.migrate")
@@ -85,13 +107,23 @@ def test_command_prints_only_the_count(
     second = backend_module(empty_database_url, "-m", "app.seed")
 
     # The exact lines, so no programme is printed either.
-    assert first.stdout.splitlines() == ["Added 4 test account(s)"]
-    assert second.stdout.splitlines() == ["Added 0 test account(s)"]
+    assert first.stdout.splitlines() == [
+        "Added 4 test account(s)",
+        "Added 17 demo user(s)",
+        "Courses: 30 inserted, 0 updated, 0 skipped",
+        "Sections: 60 inserted, 0 updated, 0 skipped",
+    ]
+    assert second.stdout.splitlines() == [
+        "Added 0 test account(s)",
+        "Added 0 demo user(s)",
+        "Courses: 0 inserted, 0 updated, 30 skipped",
+        "Sections: 0 inserted, 0 updated, 60 skipped",
+    ]
     output = first.stdout + first.stderr + second.stdout + second.stderr
-    for external_id in EXTERNAL_IDS:
+    for external_id in (*TEST_IDS, *DEMO_IDS):
         assert external_id not in output
 
     # The command committed the accounts.
     engine = create_engine(empty_database_url, poolclass=pool.NullPool)
     with Session(engine) as session:
-        assert session.scalar(select(func.count()).select_from(User)) == 4
+        assert session.scalar(select(func.count()).select_from(User)) == 21

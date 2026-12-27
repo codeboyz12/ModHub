@@ -22,6 +22,8 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY backend/alembic.ini ./
 COPY backend/migrations ./migrations
 COPY backend/app ./app
+# The demo courses of `python -m app.seed`, which refuses to run in production.
+COPY backend/seed ./seed
 
 RUN useradd --system --uid 10001 modhub
 USER modhub

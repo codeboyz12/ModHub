@@ -47,11 +47,12 @@ def make_row(**overrides: str) -> dict[str, str]:
     return row | overrides
 
 
-# Two courses, three sections.
+# Two courses, three sections. Section 1 of MTH202 differs from section 1 of MTH101, so matching
+# sections by section_no alone fails.
 ROWS = [
     make_row(),
     make_row(section_no="2", day_of_week="3", instructor_id=OTHER_INSTRUCTOR),
-    make_row(code="MTH202", name_th="พีชคณิต", programmes=""),
+    make_row(code="MTH202", name_th="พีชคณิต", programmes="", day_of_week="2"),
 ]
 
 
@@ -151,6 +152,7 @@ def test_first_run_inserts(db_session: Session, run_import: Callable[..., Import
         "1": (INSTRUCTOR, 1, time(9), time(12)),
         "2": (OTHER_INSTRUCTOR, 3, time(9), time(12)),
     }
+    assert stored_sections(db_session, "MTH202") == {"1": (INSTRUCTOR, 2, time(9), time(12))}
     assert programmes(db_session) == {"MTH", "CS"}
     assert programmes(db_session, "MTH202") == set()
 

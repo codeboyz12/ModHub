@@ -50,9 +50,48 @@ TEST_ACCOUNTS = [
 ]
 
 
+# Invented people for the demo courses (SCRUM-19 design §4). They are not test accounts: the mock
+# sign-in reads TEST_ACCOUNTS only, so it never lists them and refuses them. The first six
+# instructors have the names of frontend/src/mocks/courses.ts.
+_DEMO_INSTRUCTORS = {
+    "instructor2": "อ.สมชาย ตัวอย่าง",
+    "instructor3": "อ.สมหญิง สมมติ",
+    "instructor4": "อ.วิชัย สมมติ",
+    "instructor5": "อ.สุภา ตัวอย่าง",
+    "instructor6": "อ.กิตติ ทดสอบ",
+    "instructor7": "อ.นภา สมมติ",
+    "instructor8": "อ.ปรีชา ตัวอย่าง",
+    "instructor9": "อ.อรทัย สมมติ",
+    "instructor10": "อ.ธนา ทดสอบ",
+}
+# external_id: (name, programme)
+_DEMO_STUDENTS = {
+    "student3": ("มานี ทดสอบ", "MTH"),
+    "student4": ("ปิติ ตัวอย่าง", "CS"),
+    "student5": ("ชูใจ สมมติ", "MTH"),
+    "student6": ("วีระ ทดสอบ", "CS"),
+    "student7": ("ดวงใจ ตัวอย่าง", "MTH"),
+    "student8": ("สมคิด สมมติ", "CS"),
+    "student9": ("จันทร์ ทดสอบ", "MTH"),
+    "student10": ("เพชร ตัวอย่าง", "CS"),
+}
+DEMO_PEOPLE = [
+    {"external_id": external_id, "name": name, "role": "instructor", "programme": None}
+    for external_id, name in _DEMO_INSTRUCTORS.items()
+] + [
+    {"external_id": external_id, "name": name, "role": "student", "programme": programme}
+    for external_id, (name, programme) in _DEMO_STUDENTS.items()
+]
+
+
 def seed_test_accounts(session: Session) -> int:
     """Add the missing test accounts and return how many were added. The caller commits."""
     return repository.insert_new_users(session, TEST_ACCOUNTS)
+
+
+def seed_demo_people(session: Session) -> int:
+    """Add the missing demo people and return how many were added. The caller commits."""
+    return repository.insert_new_users(session, DEMO_PEOPLE)
 
 
 def get_instructor_ids(session: Session) -> dict[str, uuid.UUID]:

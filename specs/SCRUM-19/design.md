@@ -31,7 +31,9 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 | `app/sync/service.py` | `import_csv(session, path)`: reads the file, turns each `external_id` into a `user_id`, calls `upsert_courses`. Does not commit, so the seed (T5) can call it inside its own transaction | T4 |
 | `app/sync/__main__.py` | `uv run python -m app.sync <file.csv>`: opens the one transaction, prints the counts. How to use it: `README.md` | T4 |
 | `app/auth/service.py`, `repository.py` | `get_instructor_ids(session)`: the `user_id` of every user with the role `instructor`, by `external_id`, exported by `app.auth` | T4 |
-| `seed/courses_mth.csv`, `app/seed.py` | Demo courses, instructors and students, added to the seed command of SCRUM-16/T2 | T5 |
+| `seed/courses_mth.csv`, `app/seed.py` | Demo courses, added to the seed command of SCRUM-16/T2 | T5 |
+| `app/auth/service.py` | `seed_demo_people(session)`: the demo instructors and students, apart from the test accounts | T5 |
+| `Dockerfile` | Copies `seed/`, so `docker compose exec api python -m app.seed` finds the file | T5 |
 
 ### Frontend (`frontend/`)
 | File | Change | Task |
@@ -99,7 +101,9 @@ Import rules:
 - A skipped course or section is not written, so `updated_at` of the course stays.
 - An empty `name_en`, `detail` or `instructor_id` clears the stored value. An empty `programmes` removes the list, so the course is open to every programme.
 - Stored rows are read in sets: the number of read queries does not depend on the size of the file.
-- The command runs in every `APP_ENV`, production included, unlike `app.seed`: it is how real courses get in.
+- `uv run python -m app.seed` loads `seed/courses_mth.csv` through this import, in one transaction with the test accounts of SCRUM-16 and 17 more invented people: 10 instructors and 10 students in all. The added people are not test accounts, so the mock sign-in never lists them and refuses them.
+- **Seeding again overwrites edits.** Without edits a second run changes nothing. If someone edited a course or section of the file in the database, the seed puts the values of the file back, `programmes` included. Users that exist, and courses and sections that are not in the file, stay as they are.
+- The import command `app.sync` runs in every `APP_ENV`, production included, unlike `app.seed`: it is how real courses get in.
 
 ## 5. Errors
 
@@ -151,7 +155,7 @@ Row numbers count from the first row of the file as row 1, as a spreadsheet show
 | R9 | `frontend/src/features/search/SearchResults.test.tsx` "one card per course" | component | SCRUM-21/T9 |
 | R11, R12 | `frontend/src/features/course_detail/CourseDetailPage.test.tsx` (info, sections, both empty areas, loading, not found) | component | T7 |
 | R12 | `SearchResults.test.tsx` "loading" | component | SCRUM-21/T9 |
-| R13 | `backend/tests/test_seed.py` (30 courses of `MTH`, 60 sections, second run changes nothing) | integration | T5 |
+| R13 | `backend/tests/test_seed.py` (30 courses of `MTH`, 60 sections, second run changes nothing, an edited course is overwritten, every mix of `programmes`, no instructor teaches two sections at once) | integration | T5 |
 | R14 | `test_models.py::test_course_programmes`, `test_csv_source.py::test_reads_programmes`, `test_import.py::test_import_replaces_programmes` | integration | T1, T3, T4 |
 
 Acceptance tests in `tests/acceptance/SCRUM-19/` belong to the tester.
