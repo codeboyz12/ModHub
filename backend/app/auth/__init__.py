@@ -3,11 +3,12 @@
 from app.auth.api import mock_router, router
 from app.auth.dependencies import get_current_user, get_optional_user
 from app.auth.models import User
-from app.auth.service import seed_test_accounts
+from app.auth.service import get_instructor_ids, seed_test_accounts
 
 __all__ = [
     "User",
     "get_current_user",
+    "get_instructor_ids",
     "get_optional_user",
     "mock_router",
     "router",

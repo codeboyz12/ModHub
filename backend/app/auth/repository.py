@@ -29,6 +29,11 @@ def find_users_by_external_ids(session: Session, external_ids: Iterable[str]) ->
     return list(session.scalars(select(User).where(User.external_id.in_(external_ids))))
 
 
+def list_users_by_role(session: Session, role: str) -> list[User]:
+    """Every stored user with this role, in no fixed order."""
+    return list(session.scalars(select(User).where(User.role == role)))
+
+
 def insert_session(
     session: Session, token_hash: str, user_id: uuid.UUID, expires_at: datetime
 ) -> None:

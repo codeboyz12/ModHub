@@ -66,6 +66,25 @@ Write `127.0.0.1`, not `localhost`: on Windows, `localhost` adds about 2 seconds
 
 `npm run dev:mock` runs the frontend against Mock Service Worker, without the backend.
 
+### Import courses from a CSV file
+
+From `backend/`, after `app.migrate`:
+
+```bash
+uv run python -m app.sync courses.csv
+# Courses: 30 inserted, 0 updated, 0 skipped
+# Sections: 60 inserted, 0 updated, 0 skipped
+```
+
+- The file has one row per section. The columns and their rules are in
+  [`specs/SCRUM-19/design.md`](./specs/SCRUM-19/design.md) §3, "CSV format".
+- Every `instructor_id` in the file must be the login id of an instructor who is already in the database.
+- "Skipped" means already the same. Running the same file again changes nothing.
+- An empty `name_en`, `detail`, `programmes` or `instructor_id` clears the stored value.
+  Courses and sections that are not in the file stay.
+- If the file is wrong, the command prints the first bad row, exits with code 1 and writes nothing.
+- The command writes to the database in `DATABASE_URL`, whatever `APP_ENV` is.
+
 ## Staging
 
 Every push to `main` deploys to staging on Render once every CI job has passed
