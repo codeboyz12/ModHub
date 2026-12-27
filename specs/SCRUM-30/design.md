@@ -37,6 +37,7 @@ PostgreSQL treats nulls as different, so several reviews whose student was delet
 | Requirement | Condition | Result |
 |---|---|---|
 | R3 | `student_id` reaches the public form | dropped, one warning without the value |
+| R3 | a public field is missing | `KeyError` naming the field, no value of the review in the error |
 | R4 | rating outside 1 to 5 | check violation |
 | R5 | text over 2,000 characters | database error, nothing written |
 | R7 | delete a course that has reviews | foreign key violation, the course stays |
@@ -52,7 +53,7 @@ PostgreSQL treats nulls as different, so several reviews whose student was delet
 | R6 | same file, `::test_table_exists_after_migration` | integration | T1 |
 | R7 | same file, `::test_deleting_a_reviewed_course_is_refused` | integration | T1 |
 | R8 | same file, `::test_deleting_the_student_keeps_the_review` | integration | T1 |
-| R2 | `backend/tests/contract/test_privacy.py::test_no_schema_has_student_id` | unit | T2 |
+| R2 | `backend/tests/contract/test_privacy.py::test_no_schema_has_student_id` (no schema and no query, path, header or cookie parameter) | unit | T2 |
 | R3 | `backend/tests/reviews/test_public_review.py` (field dropped, one warning, value not in the log) | unit | T2 |
 
 ## 8. Alternatives considered
