@@ -91,7 +91,9 @@ def find_courses(
     section_matches = _section_matches(days, windows)
     query = select(Course)
     if keyword:
-        query = query.where(*(_word_matches(word, section_matches) for word in keyword.split(" ")))
+        # A word sent twice adds nothing, so it counts once: one condition per distinct word.
+        words = dict.fromkeys(keyword.split(" "))
+        query = query.where(*(_word_matches(word, section_matches) for word in words))
     if departments:
         query = query.where(Course.department.in_(departments))
     if section_matches is not None:
