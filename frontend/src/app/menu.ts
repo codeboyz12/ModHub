@@ -25,6 +25,7 @@ export interface MenuItem {
 
 const PUBLIC_MENU: readonly MenuItem[] = [
   { to: '/search', label: 'ค้นหาวิชา', iconUrl: navHomeUrl },
+  { to: '/timetable', label: 'ตาราง', iconUrl: navCalendarUrl },
 ]
 
 const STUDENT_MENU: readonly MenuItem[] = [

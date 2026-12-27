@@ -1,8 +1,21 @@
-"""Business logic of sign-in, sessions and test accounts."""
+"""Business logic of sign-in, sessions and test accounts.
+
+A function that an endpoint calls directly commits once, at its end. A function that another
+service function builds on does not commit; its docstring says so.
+"""
+
+import hashlib
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.auth import repository
+from app.auth.models import User
+
+# Counted from sign-in and never renewed (SCRUM-16 Q2).
+SESSION_LIFETIME = timedelta(hours=8)
 
 # Invented people (SCRUM-16 design §4). The names match frontend/src/features/auth/handlers.ts.
 # The two students have different programmes, so the programme filter can be shown.
@@ -37,3 +50,30 @@ TEST_ACCOUNTS = [
 def seed_test_accounts(session: Session) -> int:
     """Add the missing test accounts and return how many were added. The caller commits."""
     return repository.insert_new_users(session, TEST_ACCOUNTS)
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_session(session: Session, user_id: uuid.UUID) -> str:
+    """Start a session and return the cookie value. The caller commits.
+
+    Only the hash is stored, so the returned value cannot be read again. Never log it.
+    """
+    now = datetime.now(UTC)
+    repository.delete_expired_sessions(session, user_id, now)
+    token = secrets.token_urlsafe(32)
+    repository.insert_session(session, _hash_token(token), user_id, now + SESSION_LIFETIME)
+    return token
+
+
+def get_session_user(session: Session, token: str) -> User | None:
+    """The user of this session, or None when it is unknown, expired or ended."""
+    return repository.find_session_user(session, _hash_token(token), datetime.now(UTC))
+
+
+def end_session(session: Session, token: str) -> None:
+    """Delete the session, so its cookie stops working. Does nothing when it is unknown."""
+    repository.delete_session(session, _hash_token(token))
+    session.commit()

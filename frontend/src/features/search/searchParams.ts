@@ -1,3 +1,5 @@
+import { isTimeRange, joinRanges } from './timeRanges.ts'
+
 // The limits of `q` and of one `dept` in docs/api/openapi.yaml. A longer value answers 400.
 export const MAX_KEYWORD_LENGTH = 300
 const MAX_DEPT_LENGTH = 32
@@ -22,13 +24,6 @@ export const DAYS = [
   { value: 7, label: 'อาทิตย์' },
 ]
 
-export const TIME_RANGES = [
-  { value: '08:30-12:30', label: 'เช้า (08:30 - 12:30)' },
-  { value: '12:30-16:30', label: 'บ่าย (12:30 - 16:30)' },
-  // The contract needs an end time, so "16:30 onward" ends at 23:59.
-  { value: '16:30-23:59', label: 'เย็น (16:30 เป็นต้นไป)' },
-]
-
 function text(value: unknown) {
   return value == null ? '' : String(value).trim()
 }
@@ -43,19 +38,18 @@ function orUndefined<T>(values: T[]) {
 }
 
 /**
- * Reads the search from the page URL and drops every value the filters do not offer,
+ * Reads the search from the page URL and drops every value the filters cannot show,
  * so an old or mistyped link still opens. `?q=335` arrives as a number and becomes text again.
  */
 export function parseSearchParams(raw: Record<string, unknown>): SearchPageParams {
   const days = list(raw.day)
-  const times = list(raw.time)
   const depts = list(raw.dept).filter((code) => code.length <= MAX_DEPT_LENGTH)
   return {
     // Every key is set, even to undefined: the router merges this over the raw URL values.
     q: text(raw.q).slice(0, MAX_KEYWORD_LENGTH).trim() || undefined,
     dept: orUndefined([...new Set(depts)].sort()),
     day: orUndefined(DAYS.map(({ value }) => value).filter((day) => days.includes(String(day)))),
-    time: orUndefined(TIME_RANGES.map(({ value }) => value).filter((time) => times.includes(time))),
+    time: orUndefined(joinRanges(list(raw.time).filter(isTimeRange))),
     filters: text(raw.filters) === '1' ? 1 : undefined,
   }
 }

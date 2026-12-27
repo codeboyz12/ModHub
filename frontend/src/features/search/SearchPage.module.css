@@ -46,7 +46,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-orange);
+  background: var(--color-orange-button);
   color: var(--color-white);
   cursor: pointer;
 }

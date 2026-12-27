@@ -6,7 +6,68 @@ type Problem = components['schemas']['Problem']
 
 const POSITIVE_INT = /^[1-9]\d*$/
 
-// Invented Mathematics department courses and instructors matching src/mocks/search.ts IDs.
+type MockCourseSeed = readonly [
+  code: string,
+  nameTh: string,
+  nameEn: string,
+  instructor: string,
+  day: number,
+  start: string,
+  end: string,
+]
+
+// Extra Mathematics electives (days 1, 3, 4 only) so dev:mock spans two pages
+// without affecting filter tests that query day 2 or day 5.
+const extraCourseSeeds: readonly MockCourseSeed[] = [
+  ['MTH211', 'พีชคณิตเชิงเส้นประยุกต์', 'Applied Linear Algebra', 'วิชัย สมมติ', 1, '09:00', '12:00'],
+  ['MTH224', 'การวิเคราะห์เชิงตัวเลข', 'Numerical Analysis', 'สุภา ตัวอย่าง', 3, '09:00', '12:00'],
+  ['MTH232', 'ความน่าจะเป็นเบื้องต้น', 'Introduction to Probability', 'สมชาย ตัวอย่าง', 4, '09:00', '12:00'],
+  ['MTH241', 'สมการเชิงอนุพันธ์ประยุกต์', 'Applied Differential Equations', 'กิตติ ทดสอบ', 1, '13:00', '16:00'],
+  ['MTH252', 'คณิตศาสตร์ไม่ต่อเนื่อง', 'Discrete Mathematics', 'นภา สมมติ', 3, '13:00', '16:00'],
+  ['MTH311', 'ทฤษฎีจำนวนเบื้องต้น', 'Elementary Number Theory', 'วิชัย สมมติ', 4, '13:00', '16:00'],
+  ['MTH314', 'พีชคณิตนามธรรม', 'Abstract Algebra', 'สุภา ตัวอย่าง', 1, '17:00', '20:00'],
+  ['MTH321', 'การวิเคราะห์เชิงจริง', 'Real Analysis', 'สมหญิง สมมติ', 3, '17:00', '20:00'],
+  ['MTH326', 'การวิเคราะห์เชิงซ้อน', 'Complex Analysis', 'กิตติ ทดสอบ', 4, '17:00', '20:00'],
+  ['MTH332', 'การออกแบบการทดลอง', 'Experimental Design', 'สมชาย ตัวอย่าง', 1, '09:00', '12:00'],
+  ['MTH338', 'การวิเคราะห์การถดถอย', 'Regression Analysis', 'นภา สมมติ', 3, '09:00', '12:00'],
+  ['MTH344', 'การหาค่าเหมาะที่สุดเชิงเส้น', 'Linear Optimization', 'วิชัย สมมติ', 4, '09:00', '12:00'],
+  ['MTH348', 'ทฤษฎีเกมเบื้องต้น', 'Introduction to Game Theory', 'สุภา ตัวอย่าง', 1, '13:00', '16:00'],
+  ['MTH355', 'คณิตศาสตร์สำหรับการเรียนรู้ของเครื่อง', 'Mathematics for Machine Learning', 'กิตติ ทดสอบ', 3, '13:00', '16:00'],
+  ['MTH362', 'การจำลองระบบเชิงสุ่ม', 'Stochastic Simulation', 'นภา สมมติ', 4, '13:00', '16:00'],
+  ['MTH412', 'ทฤษฎีรหัสเบื้องต้น', 'Introduction to Coding Theory', 'วิชัย สมมติ', 1, '17:00', '20:00'],
+  ['MTH421', 'ทอพอโลยีเบื้องต้น', 'Introduction to Topology', 'สุภา ตัวอย่าง', 3, '17:00', '20:00'],
+  ['MTH431', 'อนุกรมเวลาและการพยากรณ์', 'Time Series and Forecasting', 'สมชาย ตัวอย่าง', 4, '17:00', '20:00'],
+  ['MTH436', 'สถิติหลายตัวแปร', 'Multivariate Statistics', 'สมหญิง สมมติ', 1, '09:00', '12:00'],
+  ['MTH442', 'คณิตศาสตร์ประกันภัย', 'Actuarial Mathematics', 'กิตติ ทดสอบ', 3, '09:00', '12:00'],
+  ['MTH446', 'การหาค่าเหมาะที่สุดไม่เชิงเส้น', 'Nonlinear Optimization', 'นภา สมมติ', 4, '09:00', '12:00'],
+  ['MTH461', 'วิทยาการเข้ารหัสเชิงคณิตศาสตร์', 'Mathematical Cryptography', 'วิชัย สมมติ', 1, '13:00', '16:00'],
+]
+
+const extraCourses: CourseDetail[] = extraCourseSeeds.map(
+  ([code, nameTh, nameEn, instructor, day, start, end], index) => ({
+    course_id: 104 + index,
+    code,
+    name_th: nameTh,
+    name_en: nameEn,
+    department: 'MTH',
+    credits: 3,
+    average_rating: null,
+    review_count: 0,
+    detail: `เนื้อหาและแบบฝึกหัดวิชา${nameTh} สำหรับนักศึกษาที่สนใจวิชาเลือกภาควิชาคณิตศาสตร์`,
+    sections: [
+      {
+        section_id: 1005 + index,
+        section_no: '1',
+        instructor_name: instructor,
+        day_of_week: day,
+        start_time: start,
+        end_time: end,
+      },
+    ],
+  }),
+)
+
+// Invented Mathematics department courses and instructors shared by course detail and search mocks.
 export const mockCourses: CourseDetail[] = [
   {
     course_id: 101,
@@ -81,6 +142,7 @@ export const mockCourses: CourseDetail[] = [
       },
     ],
   },
+  ...extraCourses,
 ]
 
 function problemResponse(problem: Problem) {

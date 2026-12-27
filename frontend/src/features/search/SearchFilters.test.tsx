@@ -131,6 +131,68 @@ describe('SearchFilters', () => {
     expect(screen.queryByRole('group', { name: 'ตัวกรองที่เลือก' })).not.toBeInTheDocument()
   })
 
+  describe('time ranges', () => {
+    const range = (number: number) =>
+      within(screen.getByRole('group', { name: `ช่วงเวลาที่ ${number}` }))
+    const choose = (number: number, name: string, time: string) =>
+      fireEvent.change(range(number).getByRole('combobox', { name }), { target: { value: time } })
+
+    it('SCRUM-21 R16: joins Morning and Afternoon into one range that finds a class across noon', async () => {
+      const sent: string[][] = []
+      server.use(
+        http.get('*/api/courses/search', ({ request }) => {
+          sent.push(new URL(request.url).searchParams.getAll('time'))
+          return HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0 })
+        }),
+      )
+      const router = await openFilters('/search')
+      click('เช้า (08:30 - 12:30)')
+      click('บ่าย (12:30 - 16:30)')
+      expect(range(1).getByRole('combobox', { name: 'ตั้งแต่' })).toHaveValue('08:30')
+      expect(range(1).getByRole('combobox', { name: 'ถึง' })).toHaveValue('16:30')
+      expect(screen.queryByRole('group', { name: 'ช่วงเวลาที่ 2' })).not.toBeInTheDocument()
+
+      click('บันทึก')
+      await waitFor(() => expect(router.state.location.search).toEqual({ time: ['08:30-16:30'] }))
+      await waitFor(() => expect(sent.at(-1)).toEqual(['08:30-16:30']))
+      expect(screen.getByRole('button', { name: 'เอาตัวกรอง 08:30 - 16:30 ออก' })).toBeInTheDocument()
+    })
+
+    it('SCRUM-21 R16: keeps Morning and Evening apart, and removes one of them', async () => {
+      const router = await openFilters('/search')
+      click('เย็น (16:30 เป็นต้นไป)')
+      click('เช้า (08:30 - 12:30)')
+      expect(range(2).getByRole('combobox', { name: 'ตั้งแต่' })).toHaveValue('16:30')
+      click('ลบช่วงเวลา เช้า (08:30 - 12:30)')
+      click('บันทึก')
+      await waitFor(() => expect(router.state.location.search).toEqual({ time: ['16:30-23:59'] }))
+    })
+
+    it('SCRUM-21 R17: puts a changed start in the URL and the request', async () => {
+      let sent = ''
+      server.use(
+        http.get('*/api/courses/search', ({ request }) => {
+          sent = new URL(request.url).searchParams.getAll('time').join()
+          return HttpResponse.json({ items: [], total: 0, limit: 20, offset: 0 })
+        }),
+      )
+      const router = await openFilters('/search?time=08:30-12:30')
+      choose(1, 'ตั้งแต่', '08:00')
+      expect(screen.getByRole('button', { name: 'เช้า (08:30 - 12:30)' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      click('บันทึก')
+      await waitFor(() => expect(router.state.location.search).toEqual({ time: ['08:00-12:30'] }))
+      await waitFor(() => expect(sent).toBe('08:00-12:30'))
+    })
+
+    it('SCRUM-21 R17: shows a time from the URL that is not on a half hour', async () => {
+      await openFilters('/search?time=09:10-12:00')
+      expect(range(1).getByRole('combobox', { name: 'ตั้งแต่' })).toHaveValue('09:10')
+    })
+  })
+
   it('ignores filter values it does not offer', async () => {
     await renderApp('/search?q=graph&day=9&day=2&time=morning')
     expect(await screen.findByText('พบ 1 วิชา')).toBeInTheDocument()

@@ -1,82 +1,32 @@
 import { HttpResponse, http } from 'msw'
 import type { components } from '../shared/api/index.ts'
+import { mockCourses } from './courses.ts'
 
 type CourseCard = components['schemas']['CourseCard']
 type DepartmentList = components['schemas']['DepartmentList']
 type Section = components['schemas']['Section']
 type SearchResponse = components['schemas']['SearchResponse']
 
-// Invented courses and instructors.
-const courses: CourseCard[] = [
-  {
-    course_id: 101,
-    code: 'MTH335',
-    name_th: 'สถิติประยุกต์',
-    name_en: 'Applied Statistics',
-    department: 'MTH',
-    credits: 3,
-    average_rating: 4.5,
-    review_count: 12,
-    sections: [
-      {
-        section_id: 1001,
-        section_no: '1',
-        instructor_name: 'สมชาย ตัวอย่าง',
-        day_of_week: 1,
-        start_time: '09:00',
-        end_time: '12:00',
-      },
-      {
-        section_id: 1002,
-        section_no: '2',
-        instructor_name: 'สมหญิง สมมติ',
-        day_of_week: 3,
-        start_time: '13:00',
-        end_time: '16:00',
-      },
-    ],
-  },
-  {
-    course_id: 102,
-    code: 'MTH342',
-    name_th: 'ทฤษฎีกราฟ',
-    name_en: 'Graph Theory',
-    department: 'MTH',
-    credits: 3,
-    average_rating: null,
-    review_count: 0,
-    sections: [
-      {
-        section_id: 1003,
-        section_no: '1',
-        instructor_name: 'สมหญิง สมมติ',
-        day_of_week: 2,
-        start_time: '09:00',
-        end_time: '12:00',
-      },
-    ],
-  },
-  {
-    course_id: 103,
-    code: 'MTH451',
-    name_th: 'คณิตศาสตร์การเงิน',
-    name_en: null,
-    department: 'MTH',
-    credits: 3,
-    average_rating: null,
-    review_count: 0,
-    sections: [
-      {
-        section_id: 1004,
-        section_no: '1',
-        instructor_name: null,
-        day_of_week: 5,
-        start_time: '17:00',
-        end_time: '20:00',
-      },
-    ],
-  },
-]
+const courses: CourseCard[] = mockCourses.map(({ detail, ...card }) => {
+  void detail
+  return card
+})
+
+function parseLimit(raw: string | null) {
+  const parsed = Number(raw)
+  if (!raw || !Number.isInteger(parsed)) {
+    return 20
+  }
+  return Math.min(50, Math.max(1, parsed))
+}
+
+function parseOffsetParam(raw: string | null) {
+  const parsed = Number(raw)
+  if (!raw || !Number.isInteger(parsed) || parsed < 0) {
+    return 0
+  }
+  return parsed
+}
 
 function matches(course: CourseCard, q: string) {
   const text = [
@@ -113,8 +63,8 @@ export const searchHandlers = [
   ),
   http.get('*/api/courses/search', ({ request }) => {
     const query = new URL(request.url).searchParams
-    const limit = Number(query.get('limit') ?? 20)
-    const offset = Number(query.get('offset') ?? 0)
+    const limit = parseLimit(query.get('limit'))
+    const offset = parseOffsetParam(query.get('offset'))
     const depts = query.getAll('dept')
     const found = courses
       .filter((course) => matches(course, query.get('q') ?? ''))

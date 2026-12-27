@@ -42,7 +42,7 @@ The `search` feature owns `GET /courses/search`. One query filters, ranks and pa
 | `src/features/search/SearchPage.tsx`, `SearchBar.tsx`, `useCourseSearch.ts` | Page, search box and the query hook | T7 |
 | `src/features/search/SearchFilters.tsx`, `useDepartments.ts` | Filters for department, day and time, several choices each, as chips on their own screen like the Figma file. "บันทึก" applies the choices, the back arrow and the browser back button drop them. `filters=1` in the page URL opens the screen | T8 |
 | `src/features/search/SearchFilters.tsx`, `searchParams.ts`, `timeRanges.ts` | Adjustable time ranges, joining of ranges, any valid range in the URL | T13 |
-| `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states | T9 |
+| `src/features/search/SearchResults.tsx` | Cards, paging, loading, empty and error states. Keeps `offset` in the page URL and resets to page 1 on a new search or filter change | T9 |
 | `src/mocks/search.ts` | Handlers for `/courses/search` and `/courses/departments` | T7, T8 |
 
 ### Figma: what is not in Sprint 1
@@ -76,7 +76,7 @@ The time filter offers the three ranges of the Figma file: Morning sends `08:30-
 
 The presets are a shortcut for a range the student can change (Q8, R16, R17). All of this happens in the frontend, before the request:
 - Ranges that touch or overlap are joined. Morning + Afternoon sends `time=08:30-16:30`; Morning + Evening stays two ranges.
-- Each chosen range shows a start and an end in steps of 30 minutes, and a way to remove it. The end list only offers times after the start, and its last value is 23:59.
+- Each chosen range shows a start and an end in steps of 30 minutes, and a way to remove it. The end list only offers times after the start, and its last value is 23:59. A new start at or after the end moves the end to the next step.
 - A preset looks chosen while its whole range is inside a chosen range. Choosing it again removes the range it is in, and the other presets inside that range stay chosen.
 - The page URL holds the joined ranges. Any valid `HH:MM-HH:MM` with its start before its end is kept; anything else is dropped.
 
