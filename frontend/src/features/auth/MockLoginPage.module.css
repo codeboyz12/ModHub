@@ -76,7 +76,7 @@
   padding: 12px 24px;
   border: 0;
   border-radius: 90px;
-  background: var(--color-orange-button, #cc4a10);
+  background: var(--color-orange, #ff641d);
   color: var(--color-white, #ffffff);
   font-family: inherit;
   font-size: 16px;
@@ -87,7 +87,7 @@
 }
 
 .primaryButton:hover {
-  background: var(--color-orange-dark, #a8400f);
+  background: var(--color-navy, #051540);
 }
 
 .primaryButton:focus-visible {

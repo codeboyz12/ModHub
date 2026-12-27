@@ -126,7 +126,7 @@
   padding: 0 24px;
   border: 0;
   border-radius: var(--radius-pill, 90px);
-  background: var(--color-orange-button, #cc4a10);
+  background: var(--color-orange, #ff641d);
   color: var(--color-white, #ffffff);
   font: inherit;
   font-size: 15px;

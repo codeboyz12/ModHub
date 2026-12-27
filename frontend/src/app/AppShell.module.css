@@ -1,8 +1,6 @@
 /* ModHub AppShell — Design System v1.0 tokens, matching PR #16 CSS Modules convention */
 :global(:root) {
   --color-orange: #ff641d;
-  --color-orange-button: #cc4a10;
-  --color-orange-dark: #a8400f;
   --color-orange-soft: #fff0e8;
   --color-navy: #051540;
   --color-ink: #171717;
@@ -153,12 +151,12 @@
 }
 
 .navLink:hover {
-  color: var(--color-orange-dark);
+  color: var(--color-orange);
   background: var(--color-orange-soft);
 }
 
 .navLink[data-status='active'] {
-  color: var(--color-orange-dark);
+  color: var(--color-orange);
 }
 
 .navLink[data-status='active'] .navIcon {
@@ -223,7 +221,7 @@
   justify-content: center;
   padding: 0 20px;
   border-radius: var(--radius-pill);
-  background: var(--color-orange-button);
+  background: var(--color-orange);
   color: var(--color-white);
   font-size: 15px;
   font-weight: 600;
