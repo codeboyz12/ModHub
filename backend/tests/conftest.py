@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.main import create_app
 from app.shared.config import get_settings
+from app.shared.db import get_session
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 CONTRACT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml"
@@ -117,15 +118,38 @@ def db_session(migrated_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture(scope="session")
-def problem_validator() -> Draft202012Validator:
-    """Validates against components.schemas.Problem, following its $ref to InvalidParam."""
-    spec = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+def contract() -> dict[str, Any]:
+    return yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="session")
+def contract_schema(contract: dict[str, Any]) -> Callable[[str], Draft202012Validator]:
+    """A validator for one schema of components.schemas, following its $refs."""
     registry = Registry().with_resource(
-        CONTRACT_URI, Resource.from_contents(spec, default_specification=DRAFT202012)
+        CONTRACT_URI, Resource.from_contents(contract, default_specification=DRAFT202012)
     )
-    return Draft202012Validator(
-        {"$ref": f"{CONTRACT_URI}#/components/schemas/Problem"}, registry=registry
-    )
+
+    def validator(name: str) -> Draft202012Validator:
+        return Draft202012Validator(
+            {"$ref": f"{CONTRACT_URI}#/components/schemas/{name}"}, registry=registry
+        )
+
+    return validator
+
+
+@pytest.fixture(scope="session")
+def problem_validator(
+    contract_schema: Callable[[str], Draft202012Validator],
+) -> Draft202012Validator:
+    """Validates against components.schemas.Problem, following its $ref to InvalidParam."""
+    return contract_schema("Problem")
+
+
+@pytest.fixture
+def api(app: FastAPI, client: TestClient, db_session: Session) -> Iterator[TestClient]:
+    """The test client, reading through `db_session`: what a test adds is rolled back after it."""
+    app.dependency_overrides[get_session] = lambda: db_session
+    yield client
 
 
 @pytest.fixture

@@ -10,28 +10,29 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.search.params import SearchParams
-from app.search.service import CoursePage, search_courses
+from app.search.schemas import SearchResponse
+from app.search.service import search_courses
 
 MON, TUE, WED = 1, 2, 3
 MORNING, AFTERNOON = "08:30-12:30", "12:30-16:30"
 
 
-def search(db_session: Session, **query: Any) -> CoursePage:
+def search(db_session: Session, **query: Any) -> SearchResponse:
     return search_courses(db_session, SearchParams.model_validate(query))
 
 
-def codes(page: CoursePage) -> list[str]:
-    return [course.code for course, _ in page.items]
+def codes(page: SearchResponse) -> list[str]:
+    return [card.code for card in page.items]
 
 
-def sections_of(page: CoursePage) -> dict[str, list[str]]:
+def sections_of(page: SearchResponse) -> dict[str, list[str]]:
     """The matching sections of each course on the page, as `day start-end`."""
     return {
-        course.code: [
+        card.code: [
             f"{section.day_of_week} {section.start_time:%H:%M}-{section.end_time:%H:%M}"
-            for section in sections
+            for section in card.sections
         ]
-        for course, sections in page.items
+        for card in page.items
     }
 
 
