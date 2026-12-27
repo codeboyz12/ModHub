@@ -22,6 +22,27 @@ async function renderAppWithClient(path: string) {
   return { router, queryClient }
 }
 
+function refuseSearch() {
+  server.use(
+    http.get('*/api/courses/search', () =>
+      HttpResponse.json(
+        {
+          type: 'about:blank',
+          title: 'Bad Request',
+          status: 400,
+          detail: 'One or more parameters are invalid.',
+          code: 'validation_error',
+          invalid_params: [{ name: 'q', in: 'query', reason: 'invalid' }],
+        },
+        {
+          status: 400,
+          headers: { 'Content-Type': 'application/problem+json' },
+        },
+      ),
+    ),
+  )
+}
+
 describe('SearchResults', () => {
   it('renders one CourseCard per course and navigates to course detail (R5, SCRUM-19 R9)', async () => {
     const router = await renderApp('/search?q=MTH335')
@@ -130,30 +151,48 @@ describe('SearchResults', () => {
   })
 
   it('shows a safe validation error message on 400 without echoing user input', async () => {
-    server.use(
-      http.get('*/api/courses/search', () =>
-        HttpResponse.json(
-          {
-            type: 'about:blank',
-            title: 'Bad Request',
-            status: 400,
-            detail: 'One or more parameters are invalid.',
-            code: 'validation_error',
-            invalid_params: [{ name: 'q', in: 'query', reason: 'invalid' }],
-          },
-          {
-            status: 400,
-            headers: { 'Content-Type': 'application/problem+json' },
-          },
-        ),
-      ),
-    )
+    refuseSearch()
 
     await renderApp('/search?q=bad-input-token')
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('เงื่อนไขการค้นหาไม่ถูกต้อง')
     expect(alert).not.toHaveTextContent('bad-input-token')
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it.each(['/search', '/search?offset=20'])(
+    'does not blame the search on 400 when the user did not search or filter (%s)',
+    async (path) => {
+      refuseSearch()
+
+      await renderApp(path)
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('ไม่สามารถโหลดรายวิชาได้')
+      expect(alert).not.toHaveTextContent('เงื่อนไขการค้นหาไม่ถูกต้อง')
+      expect(within(alert).getByRole('button', { name: 'ลองใหม่อีกครั้ง' })).toBeInTheDocument()
+    },
+  )
+
+  it('blames the filters on 400 when only a filter is set', async () => {
+    refuseSearch()
+
+    await renderApp('/search?day=1')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('เงื่อนไขการค้นหาไม่ถูกต้อง')
+  })
+
+  it('lists courses by code before any search', async () => {
+    await renderApp('/search')
+
+    const list = await screen.findByRole('list', { name: 'ผลการค้นหารายวิชา' })
+    const codes = within(list)
+      .getAllByRole('heading')
+      .map((heading) => heading.textContent)
+    expect(codes).toHaveLength(20)
+    expect(codes.slice(0, 3)).toEqual(['MTH211', 'MTH224', 'MTH232'])
+    expect(codes).toEqual([...codes].sort())
   })
 
   it('keeps showing loaded cards when a background refetch fails', async () => {
@@ -224,7 +263,7 @@ describe('SearchResults', () => {
     const router = await renderApp('/search?offset=5')
 
     expect(await screen.findByText('แสดง 6–25 จาก 25')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'MTH335' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'MTH211' })).not.toBeInTheDocument()
 
     const prevButton = screen.getByRole('button', { name: 'ก่อนหน้า' })
     const nextButton = screen.getByRole('button', { name: 'ถัดไป' })
@@ -234,7 +273,7 @@ describe('SearchResults', () => {
     fireEvent.click(prevButton)
 
     await waitFor(() => expect(router.state.location.search).toEqual({}))
-    expect(await screen.findByRole('heading', { name: 'MTH335' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'MTH211' })).toBeInTheDocument()
     expect(screen.getByText('แสดง 1–20 จาก 25')).toBeInTheDocument()
   })
 

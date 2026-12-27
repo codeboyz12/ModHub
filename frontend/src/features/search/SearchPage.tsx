@@ -67,6 +67,7 @@ export function SearchPage({
             isFetching={isFetching}
             isError={isError}
             error={error}
+            hasConditions={Object.values(params).some((value) => value !== undefined)}
             onRetry={() => void refetch()}
             onPageChange={onPageChange}
           />
