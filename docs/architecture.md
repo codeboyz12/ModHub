@@ -76,7 +76,7 @@ Backend ── daily sync ─► Registrar API or CSV   (Open: which source)
 
 | Service | File | Role |
 |---|---|---|
-| Embedding model | `embedding.py` | Multilingual, Thai capable model running on CPU. Produces course text embeddings |
+| Embedding model | `embedding.py` | `intfloat/multilingual-e5-small` on CPU, 384 dimensions (ADR 0006). Embeds the course texts for the daily job and the query of a semantic search |
 | Thai text | `thai_text.py` | Normalises Thai text (zero-width characters, NFC, SARA AM, spaces) for the course import and keyword search. No PyThaiNLP in Sprint 1 (SCRUM-21 design §8) |
 | Review guard | `review_guard.py` | Profanity filter (Thai and English) and passed course check |
 | Scheduler | `scheduler.py` | Daily jobs: registrar sync and embedding generation |
@@ -123,7 +123,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 
 **Daily jobs**
 1. The scheduler pulls registrar data (API or CSV) and updates courses and sections.
-2. It generates embeddings for new or changed courses. Embeddings are never computed inside a user request.
+2. It generates embeddings for new or changed courses. Course embeddings are never computed inside a user request. Only the query of a semantic search is embedded in the request, so the api process holds the model (ADR 0006).
 
 ## 5. Rules that follow from this architecture
 
