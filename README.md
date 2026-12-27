@@ -31,6 +31,7 @@ docker compose up -d            # the first run builds the images
 - App: http://localhost:8080. Health check: http://localhost:8080/api/health
 - The API applies the database migrations each time it starts.
 - After a code change: `docker compose up -d --build`
+- Add the test accounts and demo courses: `docker compose exec api python -m app.seed`
 - Stop: `docker compose down`. Also delete the database: `docker compose down -v`
 - Every setting has a dev default. To change a port or password, copy
   `.env.example` to `.env` and edit it.
@@ -45,7 +46,7 @@ docker compose up -d db         # PostgreSQL on 127.0.0.1:5432
 cd backend
 uv sync
 uv run python -m app.migrate
-uv run python -m app.seed       # test accounts, safe to run again
+uv run python -m app.seed       # test accounts and demo courses
 uv run uvicorn app.main:app --reload    # http://localhost:8000/api/health
 
 cd frontend                     # a second terminal, from the repository root
@@ -65,6 +66,15 @@ export DATABASE_URL=postgresql+psycopg://modhub:modhub@127.0.0.1:55432/modhub
 Write `127.0.0.1`, not `localhost`: on Windows, `localhost` adds about 2 seconds to each connection.
 
 `npm run dev:mock` runs the frontend against Mock Service Worker, without the backend.
+
+### Demo data
+
+`app.seed` adds the test accounts, 30 Mathematics courses with 2 sections each, and invented
+instructors and students. Only the test accounts can sign in. It refuses to run when `APP_ENV=production`.
+
+Running it again changes nothing, unless someone edited a demo course or section in the database:
+**the seed overwrites that edit with the values of `backend/seed/courses_mth.csv`**.
+Other courses and existing users stay as they are.
 
 ### Import courses from a CSV file
 
