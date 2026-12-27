@@ -2,6 +2,17 @@
 
 from app.courses.api import router
 from app.courses.models import Course, Section
-from app.courses.schemas import CourseCard, SectionOut
+from app.courses.schemas import Counts, CourseCard, ImportCounts, SectionImport, SectionOut
+from app.courses.service import upsert_courses
 
-__all__ = ["Course", "CourseCard", "Section", "SectionOut", "router"]
+__all__ = [
+    "Counts",
+    "Course",
+    "CourseCard",
+    "ImportCounts",
+    "Section",
+    "SectionImport",
+    "SectionOut",
+    "router",
+    "upsert_courses",
+]

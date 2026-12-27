@@ -55,6 +55,15 @@ def seed_test_accounts(session: Session) -> int:
     return repository.insert_new_users(session, TEST_ACCOUNTS)
 
 
+def get_instructor_ids(session: Session) -> dict[str, uuid.UUID]:
+    """The user_id of every instructor by external_id. Never log or print the keys.
+
+    Users of any other role are left out, so the course import refuses them (SCRUM-19 T4).
+    """
+    users = repository.list_users_by_role(session, "instructor")
+    return {user.external_id: user.user_id for user in users}
+
+
 class UnknownAccountError(NotAuthenticatedError):
     """The account_id is not a test account. Its own code tells it from a missing session."""
 

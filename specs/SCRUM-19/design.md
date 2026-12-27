@@ -27,9 +27,10 @@ The `courses` feature owns the course tables and the detail endpoint. A `sync` f
 | `app/courses/api.py`, `service.py`, `repository.py` | `GET /courses/{course_id}` | T2 |
 | `app/shared/thai_text.py` | `normalize(text)`, in this order: remove zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF), Unicode NFC, `ํา` to `ำ` (also `ํ` + tone mark + `า` to tone mark + `ำ`, so `น ํ ้ า` becomes `น้ำ`), single spaces with no space at either end. Zero-width characters go first, so one between `ํ` and `า` cannot stop the join. Normalising twice gives the same text. Import uses it now, search in SCRUM-21/T3 | T3 |
 | `app/sync/csv_source.py` | Read and check a CSV file, return rows or the first error | T3 |
-| `app/courses/service.py`, `repository.py` | `upsert_courses(rows)`: one transaction, returns counts | T4 |
-| `app/sync/service.py`, `app/sync/__main__.py` | `uv run python -m app.sync <file.csv>` | T4 |
-| `app/auth/service.py` | Look up instructor ids by `external_id`, exported by `app.auth` | T4 |
+| `app/courses/schemas.py`, `service.py`, `repository.py` | `upsert_courses(session, rows)`: returns counts and does not commit. `rows` are `SectionImport`, defined in `courses` so that `courses` never imports `sync`. They hold the instructor's `user_id`, never the `external_id` | T4 |
+| `app/sync/service.py` | `import_csv(session, path)`: reads the file, turns each `external_id` into a `user_id`, calls `upsert_courses`. Does not commit, so the seed (T5) can call it inside its own transaction | T4 |
+| `app/sync/__main__.py` | `uv run python -m app.sync <file.csv>`: opens the one transaction, prints the counts. How to use it: `README.md` | T4 |
+| `app/auth/service.py`, `repository.py` | `get_instructor_ids(session)`: the `user_id` of every user with the role `instructor`, by `external_id`, exported by `app.auth` | T4 |
 | `seed/courses_mth.csv`, `app/seed.py` | Demo courses, instructors and students, added to the seed command of SCRUM-16/T2 | T5 |
 
 ### Frontend (`frontend/`)
@@ -92,7 +93,13 @@ A course without a row is open to every programme (R14).
 Import rules:
 - A course is matched by `code`, a section by `code` and `section_no`.
 - Counts are given separately for courses and sections: inserted, updated, skipped (nothing changed).
-- A section that is in the database but not in the file stays. The import never deletes.
+- A course or section that is in the database but not in the file stays. The import never deletes them.
+- The whole file is one transaction, owned by the caller of `import_csv`: the command or the seed. A failure at any point writes nothing.
+- A course counts once, not once per row. It is updated when one of its columns or its set of programmes changed, and both move `updated_at`. A change in a section only does not count as a change of its course.
+- A skipped course or section is not written, so `updated_at` of the course stays.
+- An empty `name_en`, `detail` or `instructor_id` clears the stored value. An empty `programmes` removes the list, so the course is open to every programme.
+- Stored rows are read in sets: the number of read queries does not depend on the size of the file.
+- The command runs in every `APP_ENV`, production included, unlike `app.seed`: it is how real courses get in.
 
 ## 5. Errors
 
@@ -102,7 +109,9 @@ Import rules:
 | R5 | `course_id` is not a positive integer | 400 `validation_error` |
 | R8 | a required column is missing | exit code 1, the header row, names the column, nothing written |
 | R8 | a value cannot be read, or two rows of a course disagree | exit code 1, first bad row number and the reason, nothing written |
-| R8 | `instructor_id` is not a known instructor | the same, as an invalid row |
+| R8 | `instructor_id` is not a known instructor, or is a user with another role | the same, as an invalid row |
+| R8 | the file does not exist or cannot be read | exit code 1, `Cannot read <path>: <reason>`, nothing written |
+| R7 | the command has no file argument, or more than one | exit code 2 and the usage line |
 | R8 | the file is empty or has only blank rows | exit code 1, `row 1: file is empty`, nothing written |
 | R8 | a column is unknown or repeated | exit code 1, the header row, does not name the column, nothing written |
 | R8 | the header has no data row after it | exit code 1, the header row + 1, nothing written |
@@ -112,6 +121,8 @@ Import rules:
 | R8 | a row has more or fewer values than the header | exit code 1, that row, nothing written |
 | R8 | `end_time` is not after `start_time` | exit code 1, that row, nothing written |
 | R8 | a section appears twice in the file | exit code 1, the second row, nothing written |
+
+The errors with exit code 1 are one line on stderr, without a traceback. A database error, such as no connection, is not a file error: it ends with a traceback as in `app.migrate` and `app.seed`, with the parameter values hidden.
 
 Row numbers count from the first row of the file as row 1, as a spreadsheet shows them: a quoted value over several lines is one row, and a blank row is skipped but still counted, before the header too. Rows are checked in order and the first bad row is reported. A missing column is reported before an unknown one. In a data row, the number of values is checked first, then every value for a NUL character, in the order of the file's columns, and only then the other rules of any column. The message names the column, never the value: a file without a header has a data row where the header should be, so an unknown column is not named either.
 
@@ -133,9 +144,9 @@ Row numbers count from the first row of the file as row 1, as a spreadsheet show
 | R4 | `backend/tests/courses/test_course_detail.py::test_returns_every_section` | integration | T2 |
 | R5 | same file, `::test_unknown_course_is_404`, `::test_bad_id_is_400` | integration | T2 |
 | R6 | Not delivered in S1 (Q1) | none | none |
-| R7 | `backend/tests/sync/test_import.py` (first run inserts, same file again skips all, changed file updates) | integration | T4 |
+| R7 | `backend/tests/sync/test_import.py` (first run inserts, same file again skips all, changed file updates, sections outside the file stay, an empty instructor clears, constant number of reads) | integration | T4 |
 | R8 | `backend/tests/sync/test_csv_source.py` (each error of §5) | unit | T3 |
-| R8 | `backend/tests/sync/test_import.py::test_bad_file_writes_nothing` | integration | T4 |
+| R8 | `backend/tests/sync/test_import.py::test_bad_file_writes_nothing`, `::test_failure_halfway_writes_nothing`, `::test_command_reports_a_bad_file`, `::test_command_reports_a_missing_file` | integration | T4 |
 | R9, R10 | `frontend/src/features/course_detail/CourseCard.test.tsx` (every field, "ยังไม่มีรีวิว", favourite slot, link to the course) | component | T6 |
 | R9 | `frontend/src/features/search/SearchResults.test.tsx` "one card per course" | component | SCRUM-21/T9 |
 | R11, R12 | `frontend/src/features/course_detail/CourseDetailPage.test.tsx` (info, sections, both empty areas, loading, not found) | component | T7 |

@@ -1,8 +1,11 @@
-"""Response schemas of the courses feature, as in docs/api/openapi.yaml.
+"""Schemas of the courses feature: API responses and the rows of a course import.
 
-Search builds its result cards with `CourseCard`, imported from `app.courses` (SCRUM-21/T4).
+The responses are as in docs/api/openapi.yaml. Search builds its result cards with `CourseCard`,
+imported from `app.courses` (SCRUM-21/T4).
 """
 
+import uuid
+from dataclasses import dataclass
 from datetime import time
 from typing import Annotated
 
@@ -52,3 +55,39 @@ class DepartmentList(BaseModel):
     """Schema `DepartmentList`: the department codes of the search filter."""
 
     items: list[str]
+
+
+@dataclass(frozen=True)
+class SectionImport:
+    """One section to import, with the columns of its course. Not an API schema.
+
+    The source has checked the values, and every row of a course has the same course columns.
+    """
+
+    code: str
+    name_th: str
+    name_en: str | None
+    detail: str | None
+    department: str
+    credits: int
+    programmes: frozenset[str]  # empty: open to every programme (R14)
+    section_no: str
+    instructor_id: uuid.UUID | None  # users.user_id, never the external_id
+    day_of_week: int
+    start_time: time
+    end_time: time
+
+
+@dataclass(frozen=True)
+class Counts:
+    inserted: int
+    updated: int
+    skipped: int  # already the same, so not written
+
+
+@dataclass(frozen=True)
+class ImportCounts:
+    """What an import did, counted separately for courses and sections."""
+
+    courses: Counts
+    sections: Counts
