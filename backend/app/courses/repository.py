@@ -22,7 +22,7 @@ def list_sections(session: Session, course_id: int) -> list[tuple[Section, str |
         .where(Section.course_id == course_id)
         .order_by(Section.day_of_week, Section.start_time, Section.section_no)
     )
-    return [(section, name) for section, name in session.execute(statement).tuples()]
+    return [(section, name) for section, name in session.execute(statement)]
 
 
 def list_departments(session: Session) -> list[str]:
