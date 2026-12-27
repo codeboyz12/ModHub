@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import User
-from app.courses import Course, Section
+from app.courses import Course, CourseProgramme, Section
 
 # The fields a keyword is looked for in, apart from the instructor name (SCRUM-21 Q2).
 _TEXT_FIELDS = (Course.code, Course.name_th, Course.name_en)
@@ -77,11 +77,13 @@ def find_courses(
     departments: Sequence[str],
     days: Sequence[int],
     windows: Sequence[tuple[time, time]],
+    programme: str | None,
     limit: int,
     offset: int,
 ) -> CoursePage:
     """Courses that match `keyword`, are in one of `departments`, and have a section that
-    matches `days` and `windows`.
+    matches `days` and `windows`. With a `programme`, only the courses open to it or open to
+    all; the total counts only those.
 
     `keyword` is already normalised, with single spaces; every word of it must match some field.
     None, or an empty sequence, means that filter is not used. With a keyword, courses come in
@@ -91,7 +93,9 @@ def find_courses(
     section_matches = _section_matches(days, windows)
     query = select(Course)
     if keyword:
-        query = query.where(*(_word_matches(word, section_matches) for word in keyword.split(" ")))
+        # A word sent twice adds nothing, so it counts once: one condition per distinct word.
+        words = dict.fromkeys(keyword.split(" "))
+        query = query.where(*(_word_matches(word, section_matches) for word in words))
     if departments:
         query = query.where(Course.department.in_(departments))
     if section_matches is not None:
@@ -100,6 +104,14 @@ def find_courses(
             select(Section.section_id)
             .where(Section.course_id == Course.course_id, section_matches)
             .exists()
+        )
+    if programme is not None:
+        # A course without any course_programmes row is open to every programme (ADR 0005).
+        open_to = select(CourseProgramme.course_id).where(
+            CourseProgramme.course_id == Course.course_id
+        )
+        query = query.where(
+            or_(~open_to.exists(), open_to.where(CourseProgramme.programme == programme).exists())
         )
 
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0

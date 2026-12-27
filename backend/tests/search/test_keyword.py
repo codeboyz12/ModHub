@@ -9,6 +9,7 @@ every other match; ties go in `code` order. Every name here is invented.
 from datetime import time
 from typing import Any
 
+from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
 from app.courses import Section
@@ -23,7 +24,7 @@ ONE_SECTION = [(MON, "09:00", "12:00")]
 
 
 def search(db_session: Session, **query: Any) -> SearchResponse:
-    return search_courses(db_session, SearchParams.model_validate(query))
+    return search_courses(db_session, SearchParams.model_validate(query), caller=None)
 
 
 def codes(page: SearchResponse) -> list[str]:
@@ -192,6 +193,33 @@ def test_ties_go_in_code_order_and_paging_is_stable(db_session, add_course) -> N
     assert codes(first) == ["MTH391", "MTH392"]
     assert codes(second) == ["MTH393", "MTH394"]
     assert first.total == second.total == 4
+
+
+def statements_of(engine: Engine, db_session: Session, q: str) -> tuple[list[str], list[str]]:
+    """The codes found for `q` and the SQL statements the search sent."""
+    statements: list[str] = []
+
+    def record(_connection, _cursor, statement, *_args) -> None:
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        found = codes(search(db_session, q=q))
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    return found, statements
+
+
+def test_a_repeated_word_counts_once(db_session, migrated_engine, add_course) -> None:
+    # One condition per distinct word: repeating a word cannot make the query bigger.
+    add_course("MTH231", name_th="พีชคณิตเชิงเส้น")
+    add_course("MTH300", name_th="สถิติ")
+
+    once = statements_of(migrated_engine, db_session, "พีชคณิต")
+    repeated = statements_of(migrated_engine, db_session, "พีชคณิต พีชคณิต พีชคณิต")
+
+    assert once[0] == ["MTH231"]
+    assert repeated == once
 
 
 # Keyword with filters (R4)

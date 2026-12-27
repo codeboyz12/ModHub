@@ -21,8 +21,13 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         # Errors reach the log, and a parameter may be an external_id: leave the values out.
         hide_parameters=True,
-        # Fail fast when the database is unreachable, so /health answers 503 quickly.
-        connect_args={"connect_timeout": 3},
+        connect_args={
+            # Fail fast when the database is unreachable, so /health answers 503 quickly.
+            "connect_timeout": 3,
+            # JIT off: a search with many words took seconds to compile and milliseconds to run
+            # (SCRUM-21 R13). Every query here is short, so JIT never pays for itself.
+            "options": "-c jit=off",
+        },
     )
 
 
