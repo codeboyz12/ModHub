@@ -101,6 +101,8 @@ Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented na
 - The role is read from the database on every request, never from the browser.
 - The UI checks `redirect_to` again before it navigates, with the same rule as the contract.
 - A guarded router gets `require_role` at router level, so no endpoint in it can forget the check.
+- The role is checked before the path, the query and the fields of the body (added in T5, 2026-12-27). A caller without the role gets 401 or 403 for invalid values too, never 400. One exception: see broken JSON in §9.
+- The 403 `detail` is a fixed text. It never says who the caller is or which role they have.
 
 ## 7. Tests by requirement
 
@@ -115,6 +117,8 @@ Test accounts: `student1`, `student2`, `instructor1`, `admin1`, with invented na
 | R9 | `backend/tests/auth/test_provider_switch.py` (`sso`: login redirects to the SSO URL, mock endpoints 404 even for invalid input, `/auth/me` unchanged, `::test_production_refuses_the_mock_provider`), `backend/tests/shared/test_config.py::test_sso_needs_a_login_url` | integration | T4 |
 | R10, R11, R12 | `backend/tests/instructor/test_role_guard.py` (visitor 401, student 403, instructor 200, admin 403) | integration | T5 |
 | R12 | same file, `::test_instructor_is_denied_on_admin_router` (a router built inside the test, because S1 has no admin endpoint) | integration | T5 |
+| R10, R11 | same file, `::test_role_is_checked_before_the_query` (a router built inside the test), `::test_other_roles_are_403_without_user_data` | integration | T5 |
+| R12 | same file, `::test_role_is_read_from_the_database_on_every_request` | integration | T5 |
 | R13 | `frontend/src/features/auth/MockLoginPage.test.tsx` (lists accounts, signs in, goes to `redirect_to`, rejects an outside URL) | component | T6 |
 | R14 | `frontend/src/features/auth/LogoutButton.test.tsx` (ends the session, shows the sign-in link again) | component | T7 |
 | R15 | `test_models.py::test_programme_may_be_null`, `test_seed.py::test_students_have_different_programmes`, `test_session.py::test_me_does_not_return_the_programme` | integration | T1, T2, T3 |
@@ -132,3 +136,4 @@ Acceptance tests in `tests/acceptance/SCRUM-16/` belong to the tester.
 - **`auth_sessions` and `users.programme` are not in the ERD yet.** T1 adds both. The migration is still an Ask first item for the backend owner.
 - **`external_id` exception (accepted 2026-12-23).** `docs/erd.md` and SCRUM-14 design §6 say it is never returned, but the approved contract returns `account_id` from `/auth/mock/accounts`, and that value is the `external_id` of a test account. The exception: only while the provider is mock, where every account is invented. T4 writes it into `docs/erd.md`.
 - **`Secure` cookie on `http://localhost`:** Chrome and Firefox accept it, Safari may not. Try it in T4. Do not remove `Secure`.
+- **Broken JSON is a 400 before the role check (found in T5, 2026-12-27).** FastAPI reads the body before any dependency, so a body that is not valid JSON or not UTF-8 answers 400 `validation_error` even to a visitor. It shows no user data. Sprint 1 has no guarded endpoint with a body, so nothing changes now. The first story that adds one (SCRUM-33) decides whether to accept this or fix it.

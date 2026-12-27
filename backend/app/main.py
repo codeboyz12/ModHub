@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from app import auth, courses, health, search
+from app import auth, courses, health, instructor, search
 from app.shared.config import get_settings
 from app.shared.errors import install_error_handlers
 from app.shared.request_log import install_request_log
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
     # before /courses/{course_id}.
     app.include_router(search.router, prefix=API_PREFIX)
     app.include_router(courses.router, prefix=API_PREFIX)
+    app.include_router(instructor.router, prefix=API_PREFIX)
     # Added last, so it stays the outermost middleware and times and logs everything inside.
     install_request_log(app, settings.log_level)
     return app
