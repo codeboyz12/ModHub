@@ -18,7 +18,7 @@ MORNING, AFTERNOON = "08:30-12:30", "12:30-16:30"
 
 
 def search(db_session: Session, **query: Any) -> SearchResponse:
-    return search_courses(db_session, SearchParams.model_validate(query))
+    return search_courses(db_session, SearchParams.model_validate(query), caller=None)
 
 
 def codes(page: SearchResponse) -> list[str]:

@@ -23,7 +23,7 @@ ONE_SECTION = [(MON, "09:00", "12:00")]
 
 
 def search(db_session: Session, **query: Any) -> SearchResponse:
-    return search_courses(db_session, SearchParams.model_validate(query))
+    return search_courses(db_session, SearchParams.model_validate(query), caller=None)
 
 
 def codes(page: SearchResponse) -> list[str]:

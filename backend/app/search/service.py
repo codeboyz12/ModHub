@@ -4,6 +4,7 @@ from datetime import time
 
 from sqlalchemy.orm import Session
 
+from app.auth import User
 from app.courses import Course, CourseCard, SectionOut
 from app.search import repository
 from app.search.params import SearchParams
@@ -45,14 +46,28 @@ def _card(course: Course, sections: list[SectionRow]) -> CourseCard:
     )
 
 
-def search_courses(session: Session, params: SearchParams) -> SearchResponse:
+def _visible_programme(caller: User | None) -> str | None:
+    """The programme whose courses the caller sees, or None when the caller sees every course.
+
+    Only a student with a known programme is limited (R14). Instructors, admins, students without
+    a programme and visitors see every course (R15); an expired session counts as a visitor.
+    """
+    if caller is not None and caller.role == "student":
+        return caller.programme
+    return None
+
+
+def search_courses(
+    session: Session, params: SearchParams, *, caller: User | None
+) -> SearchResponse:
     """One page of course cards that match `q` (R2), `dept`, `day` and `time` (R3), and their total.
 
     `q` is normalised like the imported course text, so the same Thai text matches however it was
     typed; its words may match different fields (R4 adds the filters on top). A filter matches when
     one of its values matches; every filter sent must match; `day` and `time` must hold for the same
-    section, and a card lists only the sections that match. `mode=semantic` is a 501 until
-    SCRUM-23 builds it (R12).
+    section, and a card lists only the sections that match. A signed-in student with a programme
+    gets only the courses open to it (R14, R15). `mode=semantic` is a 501 until SCRUM-23 builds
+    it (R12).
     """
     if params.mode == "semantic":
         raise NotImplementedYetError("Semantic search is not available yet. Use mode=keyword.")
@@ -65,6 +80,7 @@ def search_courses(session: Session, params: SearchParams) -> SearchResponse:
         departments=params.dept,
         days=params.day,
         windows=[_window(text) for text in params.time],
+        programme=_visible_programme(caller),
         limit=params.limit,
         offset=params.offset,
     )
