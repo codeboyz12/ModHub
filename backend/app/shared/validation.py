@@ -100,6 +100,7 @@ _REASONS: dict[str, str] = {
     "list_type": "must be a list",
     "time_window_order": "the start time must be earlier than the end time",
     "nul_character": "must not contain the NUL character",
+    "site_path": "must be a path on this site",
 }
 _DEFAULT_REASON = "is invalid"
 _LOCATIONS = {"query", "path", "body"}

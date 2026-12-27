@@ -1,6 +1,7 @@
 """Database access for users and sessions."""
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
@@ -21,6 +22,11 @@ def insert_new_users(session: Session, users: list[dict[str, Any]]) -> int:
         .returning(User.user_id)
     )
     return len(session.scalars(statement).all())
+
+
+def find_users_by_external_ids(session: Session, external_ids: Iterable[str]) -> list[User]:
+    """The stored users with these external_ids, in no fixed order."""
+    return list(session.scalars(select(User).where(User.external_id.in_(external_ids))))
 
 
 def insert_session(
