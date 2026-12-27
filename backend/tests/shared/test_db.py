@@ -20,3 +20,9 @@ def test_database_errors_hide_parameter_values() -> None:
 
     assert "no_such_table" in str(error.value)
     assert SECRET not in str(error.value)
+
+
+def test_jit_is_off_on_every_connection() -> None:
+    # With JIT on, a search with many words took seconds to compile (SCRUM-21 R13).
+    with get_engine().connect() as connection:
+        assert connection.execute(text("SHOW jit")).scalar() == "off"

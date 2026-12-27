@@ -89,6 +89,7 @@ Plus `config.py` (settings from environment variables), `db.py` (database sessio
 - No table stores timetable plans: the timetable simulator draws them in the browser and saves nothing.
 - Embeddings live in `course_embeddings`, one row per course, with an HNSW index for semantic search. They are kept apart from `courses`, so the daily sync and the embedding job never write the same rows.
 - B-tree indexes for filters, trigram (pg_trgm) indexes for keyword search.
+- The backend connects with JIT off (`-c jit=off` in `shared/db.py`). With JIT on, a search with many words spent seconds compiling a query that runs in milliseconds (SCRUM-21 R13).
 - Reviews store `student_id` internally and never expose it.
 - Wishlists have a unique (student_id, course_id) pair.
 - Promo images: a Docker volume now, MinIO or S3 later.
