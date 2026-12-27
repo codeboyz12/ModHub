@@ -111,6 +111,44 @@ def test_downgrade_of_0005_keeps_the_wishlists(
     assert not REVIEW_TABLES & tables
 
 
+SEARCH_INDEXES = {
+    "ix_courses_department",
+    "ix_sections_day_of_week_start_time",
+    "ix_sections_instructor_id",
+    "ix_courses_code_trgm",
+    "ix_courses_name_th_trgm",
+    "ix_courses_name_en_trgm",
+    "ix_users_name_trgm",
+}
+
+
+def index_names(database_url: str) -> set[str]:
+    engine = create_engine(database_url, poolclass=pool.NullPool)
+    try:
+        inspector = inspect(engine)
+        return {
+            index["name"]
+            for table in ("courses", "sections", "users")
+            for index in inspector.get_indexes(table)
+        }
+    finally:
+        engine.dispose()
+
+
+def test_downgrade_of_0006_keeps_the_tables(
+    backend_module: BackendModule, empty_database_url: str
+) -> None:
+    # Undoing the search indexes (SCRUM-21 T6) drops only the indexes.
+    run_migrate(backend_module, empty_database_url)
+    assert SEARCH_INDEXES <= index_names(empty_database_url)
+
+    backend_module(empty_database_url, "-m", "alembic", "downgrade", "0005")
+    assert AUTH_TABLES | COURSE_TABLES | WISHLIST_TABLES | REVIEW_TABLES <= table_names(
+        empty_database_url
+    )
+    assert not SEARCH_INDEXES & index_names(empty_database_url)
+
+
 def test_single_head() -> None:
     # Two migrations written in parallel on the same parent give two heads, and
     # `alembic upgrade head` refuses to run. The same happens when both took the same
