@@ -46,3 +46,9 @@ class CourseDetail(CourseCard):
     """Schema `CourseDetail`: the card plus the description. `sections` lists every section."""
 
     detail: str | None
+
+
+class DepartmentList(BaseModel):
+    """Schema `DepartmentList`: the department codes of the search filter."""
+
+    items: list[str]

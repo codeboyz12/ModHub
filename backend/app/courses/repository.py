@@ -23,3 +23,9 @@ def list_sections(session: Session, course_id: int) -> list[tuple[Section, str |
         .order_by(Section.day_of_week, Section.start_time, Section.section_no)
     )
     return [(section, name) for section, name in session.execute(statement).tuples()]
+
+
+def list_departments(session: Session) -> list[str]:
+    """The distinct department codes of the courses, in alphabetical order."""
+    statement = select(Course.department).distinct().order_by(Course.department)
+    return list(session.scalars(statement))

@@ -28,8 +28,9 @@ def create_app() -> FastAPI:
     # FastAPI reads the body first and answers 400 to broken JSON.
     if settings.auth_provider == "mock":
         app.include_router(auth.mock_router, prefix=API_PREFIX)
-    # Include /courses/search and /courses/departments (SCRUM-21) above this line: otherwise
-    # "search" is read as a course_id and answers 400 (SCRUM-19 design §3).
+    # Include /courses/search (SCRUM-21/T4) above this line: otherwise "search" is read as a
+    # course_id and answers 400 (SCRUM-19 design §3). /courses/departments is declared in the
+    # courses router itself, before /courses/{course_id}.
     app.include_router(courses.router, prefix=API_PREFIX)
     # Added last, so it stays the outermost middleware and times and logs everything inside.
     install_request_log(app, settings.log_level)
