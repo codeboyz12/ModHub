@@ -87,7 +87,7 @@ uv run python -m app.sync courses.csv
 ```
 
 - The file has one row per section. The columns and their rules are in
-  [`specs/SCRUM-19/design.md`](./specs/SCRUM-19/design.md) §3, "CSV format".
+  [`specs/S1/SCRUM-19/design.md`](./specs/S1/SCRUM-19/design.md) §3, "CSV format".
 - Every `instructor_id` in the file must be the login id of an instructor who is already in the database.
 - "Skipped" means already the same. Running the same file again changes nothing.
 - An empty `name_en`, `detail`, `programmes` or `instructor_id` clears the stored value.
@@ -164,7 +164,7 @@ This repository is set up for agent-assisted spec-driven development.
 The three workflow gates:
 
 1. **Gate 1 — Requirements.** `spec-requirements <SCRUM-KEY>` drafts
-   `specs/<KEY>/requirements.md`. Approved by Product Owner, developer, tester.
+   `specs/S<n>/<KEY>/requirements.md`. Approved by Product Owner, developer, tester.
 2. **Gate 2 — Design.** `spec-design <SCRUM-KEY>` drafts `design.md` and
    `tasks.md`. Approved by the backend owner, the frontend owner and the
    tester by merging the specification pull request.
@@ -175,7 +175,8 @@ No design while a blocking question is open. No code before Gate 2.
 
 ## Repository map
 
-- `specs/<SCRUM-KEY>/` — requirements, design, tasks for one Jira story
+- `specs/S<n>/<SCRUM-KEY>/` — requirements, design, tasks for one Jira story, in the
+  folder of the sprint it was planned for (the rule is in `AGENTS.md`)
 - `docs/api/openapi.yaml` — the API contract shared by backend and frontend
 - `docs/adr/` — Architecture Decision Records
 - `docs/agent_workflows/` — guides for the three gates

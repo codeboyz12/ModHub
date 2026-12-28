@@ -1,6 +1,6 @@
 """Import courses and sections from a CSV file: `uv run python -m app.sync <file.csv>`.
 
-Run it after `app.migrate`. The file format is in specs/SCRUM-19/design.md §3. It prints counts
+Run it after `app.migrate`. The file format is in specs/S1/SCRUM-19/design.md §3. It prints counts
 only, never a value from the file. A file that is wrong or cannot be read ends with exit code 1
 and writes nothing.
 """

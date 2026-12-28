@@ -7,7 +7,7 @@ type DepartmentList = components['schemas']['DepartmentList']
 type Section = components['schemas']['Section']
 type SearchResponse = components['schemas']['SearchResponse']
 
-// In order of code, like the backend (specs/SCRUM-21/design.md).
+// In order of code, like the backend (specs/S1/SCRUM-21/design.md).
 const courses: CourseCard[] = mockCourses
   .map(({ detail, ...card }) => {
     void detail

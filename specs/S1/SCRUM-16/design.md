@@ -1,6 +1,6 @@
 # Design: SCRUM-16 Mock login, session and role guard
 
-Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `specs/SCRUM-14/design.md` §3 to §6.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `specs/S1/SCRUM-14/design.md` §3 to §6.
 
 Answers this design is built on (2026-12-23):
 
