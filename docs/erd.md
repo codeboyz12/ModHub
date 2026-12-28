@@ -191,9 +191,9 @@ The database does not check that `student_id` belongs to a student; the endpoint
 ## Not stored
 - Timetable plans: no table stores them, because the PO decided on 2026-12-22 that the timetable simulator (SCRUM-27) only draws plans in the browser and saves nothing. `sections` stays: search, course detail and the timetable all read day and time from it.
 
-## Search indexes (SCRUM-21 SRCH-11), proposed
+## Search indexes (SCRUM-21 T6, migration `0006_search_indexes`)
 - btree: `courses.department`, `sections (day_of_week, start_time)`, `sections.instructor_id`
-- GIN trigram (`pg_trgm`): `courses.code`, `courses.name_th`, `courses.name_en`, `users.name`
+- GIN trigram (`pg_trgm`, `gin_trgm_ops`): `courses.code`, `courses.name_th`, `courses.name_en`, `users.name`. The keyword search matches with `ILIKE`, which these indexes support on the plain column. Thai text gets trigrams too.
 
 ## Conventions
 - Table names are plural snake_case. `user` is a reserved word in PostgreSQL.
