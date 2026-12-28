@@ -88,7 +88,7 @@ erDiagram
         bigint course_id PK, FK
         text model
         text source_hash
-        vector embedding "dimension from SCRUM-74"
+        vector embedding "384, ADR 0006"
         timestamptz updated_at
     }
 ```
@@ -185,7 +185,7 @@ The database does not check that `student_id` belongs to a student; the endpoint
 | `course_id` | bigint | PK, FK `courses`, on delete cascade |
 | `model` | text | name of the embedding model |
 | `source_hash` | text | hash of the course text that was embedded |
-| `embedding` | vector(N) | N set by the SCRUM-74 spike. HNSW index, cosine distance |
+| `embedding` | vector(384) | `intfloat/multilingual-e5-small` (ADR 0006, SCRUM-74). HNSW index, cosine distance |
 | `updated_at` | timestamptz | |
 
 ## Not stored
