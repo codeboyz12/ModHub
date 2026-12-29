@@ -1,6 +1,6 @@
 ---
 name: spec-design
-description: Turn an approved specs/KEY/requirements.md into design.md and tasks.md for Gate 2, so every requirement is designed, tested and split into small pull requests.
+description: Turn an approved specs/S<n>/KEY/requirements.md into design.md and tasks.md for Gate 2, so every requirement is designed, tested and split into small pull requests.
 argument-hint: "[story-key]"
 disable-model-invocation: true
 ---
@@ -9,14 +9,14 @@ disable-model-invocation: true
 
 Input: the story key the user gave with the command, for example SCRUM-21. If no key was given, ask for one before doing anything else.
 
-Turn `specs/<KEY>/requirements.md` into `specs/<KEY>/design.md` and `specs/<KEY>/tasks.md`. The design must respect the architecture in `AGENTS.md`, and every task must be small enough to become one reviewable pull request.
+Find the story's folder `specs/S<n>/<KEY>/` (look in `specs/S*/<KEY>/`). Turn its `requirements.md` into `design.md` and `tasks.md` in the same folder. The design must respect the architecture in `AGENTS.md`, and every task must be small enough to become one reviewable pull request.
 
 Do not write application code in this step.
 
 ## 1. Check before starting
 
 Stop and report instead of designing when:
-- `specs/<KEY>/requirements.md` does not exist.
+- `specs/S*/<KEY>/requirements.md` does not exist, or the story has a folder in more than one sprint.
 - An open question that blocks a requirement has no answer. List the blocking questions.
 - A requirement conflicts with an architecture rule in `AGENTS.md`.
 

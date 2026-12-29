@@ -1,6 +1,6 @@
 # ERD: core tables
 
-Every table of the platform, from `specs/SCRUM-14/design.md` §4 (SCRUM-14 R1). SCRUM-14 creates none of them: each table's migration ships with the story that owns it. A Thai guide to reading this page and the reasons behind it is at the end.
+Every table of the platform, from `specs/S1/SCRUM-14/design.md` §4 (SCRUM-14 R1). SCRUM-14 creates none of them: each table's migration ships with the story that owns it. A Thai guide to reading this page and the reasons behind it is at the end.
 
 Status of a table or column:
 - **decided**: fixed by an approved requirement or answer.

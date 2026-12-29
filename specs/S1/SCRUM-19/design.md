@@ -1,6 +1,6 @@
 # Design: SCRUM-19 Course data, import, course card and detail page
 
-Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/SCRUM-14/design.md` §3 and §4.
+Status: for Gate 2. Every open question was answered on 2026-12-23. Inputs: `requirements.md`, `docs/api/openapi.yaml`, `docs/erd.md`, `specs/S1/SCRUM-14/design.md` §3 and §4.
 
 Answers this design is built on (2026-12-23):
 

@@ -48,7 +48,7 @@ Gap: SRCH-04 names `q, dept, day, time, mode` but not their exact format.
 Options: (a) `dept` as the department code (string), `day` as ISO day number 1–7, `time` as a window `HH:MM-HH:MM`; (b) `dept` as a UUID, `day` as a Thai abbreviation, `time` as a single start time; (c) one composite `filters` object as JSON.
 Suggested default: (a), matches R2–R4 and is URL-friendly.
 Blocks: R1, R3, R9, R10.
-**Answer (2026-12-22):** (a) `dept` = department code, `day` = 1–7, `time` = `HH:MM-HH:MM`. From `specs/SCRUM-14/design.md` §3.
+**Answer (2026-12-22):** (a) `dept` = department code, `day` = 1–7, `time` = `HH:MM-HH:MM`. From `specs/S1/SCRUM-14/design.md` §3.
 
 ### Q2 Match scope for keyword search
 Gap: SRCH-06 says "keyword + instructor-name". The story summary adds "คำค้นหรือชื่ออาจารย์" but leaves `description/detail` undefined.
@@ -62,21 +62,21 @@ Gap: SRCH-05 requires validation but no cap is given.
 Options: (a) 100 chars; (b) 200 chars; (c) no cap (DB-side truncation only).
 Suggested default: (a), plenty for a title or instructor name.
 Blocks: R8.
-**Answer (2026-12-22):** changed: 300 characters (Unicode code points), the same for `keyword` and `semantic`. From `specs/SCRUM-14/design.md` §3.
+**Answer (2026-12-22):** changed: 300 characters (Unicode code points), the same for `keyword` and `semantic`. From `specs/S1/SCRUM-14/design.md` §3.
 
 ### Q4 Pagination
 Gap: SRCH-04 does not fix page shape.
 Options: (a) offset + limit with limit default 20; (b) cursor-based; (c) no pagination for S1 (seed size is small).
 Suggested default: (a), cheapest and enough for the seeded dataset; swap to cursor later if needed.
 Blocks: R1, R5.
-**Answer (2026-12-22):** (a) offset and limit, default 20. From `specs/SCRUM-14/design.md` §3.
+**Answer (2026-12-22):** (a) offset and limit, default 20. From `specs/S1/SCRUM-14/design.md` §3.
 
 ### Q5 Multi-select filters
 Gap: Can the UI select more than one department or day?
 Options: (a) single-select dropdowns in S1; (b) multi-select with OR semantics; (c) multi-select with AND semantics.
 Suggested default: (a), matches "dropdown" wording in AC1.
 Blocks: R3.
-**Answer (2026-12-22):** (a) one value per filter. From `specs/SCRUM-14/design.md` §3.
+**Answer (2026-12-22):** (a) one value per filter. From `specs/S1/SCRUM-14/design.md` §3.
 **Changed (2026-12-24):** (b) several values per filter. Values of one filter are joined with OR and filters with AND, and `day` and `time` still hold for the same section. The query repeats the parameter: `?day=1&day=3&time=08:30-12:30`. Asked by the frontend reviewer in PR #14, because students are often free on several days. Approved by the Product Owner.
 
 ### Q6 Response-time SLO for the seed dataset

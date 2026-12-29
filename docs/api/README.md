@@ -198,7 +198,7 @@ KMUTT ส่งผู้ใช้กลับมา
 - [ ] ไม่มี field ไหนส่ง `student_id` หรือข้อมูลที่ระบุตัวนักศึกษาคนอื่น
 - [ ] field ใหม่เป็น snake_case และ `required` ถูกต้อง
 - [ ] ไม่เปลี่ยนความหมายของ `code` เดิม ไม่ลบหรือเปลี่ยนชื่อ field ที่มีคนใช้อยู่ (ถ้าจำเป็น ต้องตกลงกับทีมก่อน)
-- [ ] ตรงกับ `specs/<KEY>/design.md` ของ story นั้น
+- [ ] ตรงกับ `specs/S<n>/<KEY>/design.md` ของ story นั้น
 - [ ] `uvx openapi-spec-validator docs/api/openapi.yaml` ผ่าน
 - [ ] ถ้ามีโฟลเดอร์ `frontend/` แล้ว: รัน `npm run gen:api` และ commit types ที่ได้ใน PR เดียวกัน
 

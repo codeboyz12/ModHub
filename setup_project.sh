@@ -77,7 +77,7 @@ Project: course search for the elective courses of each department, opened by it
 - Deployment: one VM, Docker Compose with three containers (proxy, api, db). GitHub Actions deploys over SSH.
 
 ## Repository map
-- `specs/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story
+- `specs/S<n>/<KEY>/`: requirements.md, design.md, tasks.md for one Jira story, for example `specs/S1/SCRUM-21/`. `S<n>` is the `[S<n>]` at the start of the story's Jira summary when its requirements.md is first written. The folder stays there if the story moves to a later sprint. If the summary has no `[S<n>]`, ask which sprint before writing the spec.
 - `docs/api/openapi.yaml`: the API contract shared by backend and frontend
 - `docs/adr/`: Architecture Decision Records
 - `backend/app/<feature>/`: courses, search, wishlist, reviews, instructor, auth, sync, admin
@@ -97,7 +97,7 @@ Project: course search for the elective courses of each department, opened by it
 - No new abstraction (base class, factory, interface) until there is a second real use.
 
 ## Workflow (Spec Driven Development)
-1. `spec-requirements <KEY>`: draft `specs/<KEY>/requirements.md` in EARS with open questions. Gate 1: Product Owner, developer and tester approve.
+1. `spec-requirements <KEY>`: draft `specs/S<n>/<KEY>/requirements.md` in EARS with open questions. Gate 1: Product Owner, developer and tester approve.
 2. `spec-design <KEY>`: draft `design.md` and `tasks.md`. Gate 2: backend owner, frontend owner and tester approve the specification pull request.
 3. Implement one task from `tasks.md`: propose a plan and wait for approval before editing. Gate 3: the pull request is approved.
 - Do not start design while a blocking open question has no answer. Do not start code before Gate 2.
