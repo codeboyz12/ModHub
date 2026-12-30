@@ -24,17 +24,20 @@ def endpoints(document):
 
 def tables_in_erd():
     """Each table of the diagram in docs/erd.md, with its column names."""
-    diagram = (DOCS / "erd.md").read_text(encoding="utf-8").split("```")[1]
+    markdown = (DOCS / "erd.md").read_text(encoding="utf-8")
+    diagram = re.search(r"```mermaid\n(.*?)```", markdown, re.DOTALL).group(1)
     return {
         table: set(re.findall(r"^ +\w+ (\w+)", columns, re.MULTILINE))
         for table, columns in re.findall(r"^ +(\w+) \{\n(.*?)^ +\}", diagram, re.M | re.S)
     }
 
 
-def test_ac1_contract_has_exactly_the_endpoints_of_the_app(app):
+def test_ac1_contract_has_every_endpoint_of_the_app(app):
     contract = yaml.safe_load((DOCS / "api" / "openapi.yaml").read_text(encoding="utf-8"))
 
-    assert endpoints(contract) == endpoints(app.openapi())
+    # The contract may be ahead of the app: the team writes it before the code.
+    missing = endpoints(app.openapi()) - endpoints(contract)
+    assert not missing, f"endpoints of the app missing from the contract: {sorted(missing)}"
 
 
 def test_ac1_erd_has_every_table_and_column_of_the_database(migrated_engine):
@@ -47,4 +50,6 @@ def test_ac1_erd_has_every_table_and_column_of_the_database(migrated_engine):
     }
     erd = tables_in_erd()
 
+    # A planned table may be in the ERD only. A table that exists must match exactly, because
+    # docs/erd.md says its columns change in the same pull request as the migration.
     assert {table: erd.get(table) for table in real} == real
